@@ -6,10 +6,14 @@
     <title>{% block title %}Qata{% endblock %}</title>
     {% block meta %}{% endblock %}
     {% block head %}{% endblock %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=23">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=24">
+    {% if page_theme in custom_theme_css %}
+    <link rel="stylesheet" href="{{ url_for('static', filename=custom_theme_css[page_theme]) }}?v=1">
+    {% endif %}
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
 </head>
 <body>
+    {% block top_banner %}{% endblock %}
     <main class="container">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}

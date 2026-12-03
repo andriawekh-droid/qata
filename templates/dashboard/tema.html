@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t('themes.title') }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>{{ t('themes.heading') }}</h1>
+        <p class="theme-gallery-subtitle">{{ t('themes.subtitle') }}</p>
+    </div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary btn-sm">{{ t('themes.back_dashboard') }}</a>
+</div>
+
+<div class="theme-gallery-grid">
+    {% for theme in themes %}
+    {% set is_active = (theme['id'] == active_theme) %}
+    <div class="theme-card {% if is_active %}active{% endif %}">
+        <div class="theme-thumb theme-thumb-{{ theme['id'] }}" aria-hidden="true">
+            <div class="thumb-inner">
+                <div class="thumb-title">{{ current_user.display_name or current_user.username }}</div>
+                <div class="thumb-nav">
+                    <span></span><span></span><span></span>
+                </div>
+                <div class="thumb-rule"></div>
+                <div class="thumb-body">
+                    <div class="thumb-line thumb-line-lg"></div>
+                    <div class="thumb-line thumb-line-md"></div>
+                    <div class="thumb-line thumb-line-sm"></div>
+                </div>
+            </div>
+        </div>
+        <div class="theme-card-body">
+            <div class="theme-card-head">
+                <h2>{{ t(theme['name_key']) }}</h2>
+                {% if is_active %}
+                <span class="badge badge-published">{{ t('themes.active_badge') }}</span>
+                {% endif %}
+            </div>
+            <p class="theme-card-desc">{{ t(theme['desc_key']) }}</p>
+            <div class="theme-card-actions">
+                <a href="{{ url_for('dashboard.preview_theme', theme_id=theme['id']) }}"
+                   target="_blank"
+                   rel="noopener"
+                   class="btn btn-secondary btn-sm">{{ t('themes.btn_preview') }}</a>
+                <form method="POST" action="{{ url_for('dashboard.apply_theme') }}" class="theme-apply-form">
+                    <input type="hidden" name="theme" value="{{ theme['id'] }}">
+                    <button type="submit"
+                            class="btn btn-sm {% if is_active %}btn-secondary{% endif %}"
+                            {% if is_active %}disabled{% endif %}>
+                        {% if is_active %}{{ t('themes.btn_applied') }}{% else %}{{ t('themes.btn_apply') }}{% endif %}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

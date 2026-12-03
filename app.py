@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 from flask import Flask, send_from_directory, g, request, url_for, redirect, flash
 from flask_login import LoginManager, current_user
 from werkzeug.middleware.proxy_fix import ProxyFix
+from themes import CUSTOM_THEME_CSS
 from i18n import (
     SUPPORTED_LANGS,
     LANG_COOKIE,
@@ -247,19 +248,17 @@ def blog_url(user_or_username, subpath='', is_premium=None, external=False):
 
 @app.context_processor
 def inject_page_theme():
-    # Default untuk halaman yang tidak override page_theme secara eksplisit
-    # (dashboard user sendiri, landing page, dsb).
-    # Halaman publik blog (public.py) selalu override ini dengan tema
-    # milik PEMILIK blog, jadi baris ini tidak berlaku di sana.
+    # Landing page, explore, auth, dan dashboard selalu memakai tema standar light.
+    # Halaman publik blog (public.py) dan pratinjau tema override page_theme dengan
+    # tema milik pemilik blog.
     theme = 'light'
-    if current_user.is_authenticated:
-        theme = getattr(current_user, 'theme_preference', None) or 'light'
     nonce = getattr(g, 'csp_nonce', None)
     if not nonce:
         nonce = secrets.token_urlsafe(16)
         g.csp_nonce = nonce
     return dict(
         page_theme=theme,
+        custom_theme_css=CUSTOM_THEME_CSS,
         csp_nonce=nonce,
         main_url=main_url,
         blog_url=blog_url,

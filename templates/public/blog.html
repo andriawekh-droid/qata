@@ -18,6 +18,23 @@
 
 {% block title %}{{ user['display_name'] }} — Qata{% endblock %}
 
+{% block top_banner %}
+{% if is_theme_preview %}
+<div class="theme-preview-bar" role="region" aria-label="{{ t('themes.btn_preview') }}">
+    <div class="theme-preview-bar-inner">
+        <span class="theme-preview-text">{{ t('themes.preview_banner', name=t(preview_theme_info['name_key'])) }}</span>
+        <div class="theme-preview-actions">
+            <form method="POST" action="{{ url_for('dashboard.apply_theme') }}">
+                <input type="hidden" name="theme" value="{{ preview_theme_info['id'] }}">
+                <button type="submit" class="theme-preview-btn theme-preview-btn-primary">{{ t('themes.preview_apply_now') }}</button>
+            </form>
+            <a href="{{ url_for('dashboard.themes') }}" class="theme-preview-btn">{{ t('themes.preview_back') }}</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
 {% block content %}
 <header class="site-header">
     <a href="{{ main_url('public.index') }}" class="wordmark">Qata</a>

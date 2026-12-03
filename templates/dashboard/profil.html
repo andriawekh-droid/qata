@@ -56,20 +56,13 @@
         <div class="form-group">
             <label for="theme_preference">{{ t('profile.theme') }}</label>
             <select name="theme_preference" id="theme_preference">
-                <option value="light" {% if current_user.theme_preference not in ('dark', 'sepia', 'forest') %}selected{% endif %}>
-                    {{ t('profile.theme_light') }}
+                {% for theme in themes %}
+                <option value="{{ theme['id'] }}" {% if (current_user.theme_preference or 'light') == theme['id'] %}selected{% endif %}>
+                    {{ t(theme['name_key']) }}
                 </option>
-                <option value="dark" {% if current_user.theme_preference == 'dark' %}selected{% endif %}>
-                    {{ t('profile.theme_dark') }}
-                </option>
-                <option value="sepia" {% if current_user.theme_preference == 'sepia' %}selected{% endif %}>
-                    {{ t('profile.theme_sepia') }}
-                </option>
-                <option value="forest" {% if current_user.theme_preference == 'forest' %}selected{% endif %}>
-                    {{ t('profile.theme_forest') }}
-                </option>
+                {% endfor %}
             </select>
-            <small>{{ t('profile.theme_hint') }}</small>
+            <small>{{ t('profile.theme_hint') }} <a href="{{ url_for('dashboard.themes') }}">{{ t('profile.open_theme_gallery') }}</a></small>
         </div>
         <div class="editor-actions">
             <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">{{ t('profile.back') }}</a>

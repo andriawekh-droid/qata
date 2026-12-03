@@ -1,0 +1,203 @@
+/* ==========================================================================
+   Qata Theme: Mesin Ketik (Vintage Typewriter Manuscript)
+   ========================================================================== */
+
+@font-face {
+    font-family: 'Special Elite';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/special-elite-latin.woff2') format('woff2');
+}
+
+[data-theme="mesin-tik"] {
+    --paper: #FAF9F5;
+    --paper-raised: #F1EFE8;
+    --ink: #222220;
+    --ink-soft: #4F4F49;
+    --ink-faint: #707068;
+    --line: #D4D0C4;
+    --accent: #222220;
+    --accent-soft: #5C5B53;
+    --accent-wash: #EAE7DC;
+    --shell: #EFECE3;
+    --focus: #222220;
+    color-scheme: light;
+
+    --text-primary: var(--ink);
+    --text-secondary: var(--ink-soft);
+    --text-muted: var(--ink-faint);
+    --text-faint: var(--ink-faint);
+    --text-hover: var(--ink);
+    --link-hover: #000000;
+    --bg-primary: var(--paper);
+    --bg-soft: var(--paper-raised);
+    --bg-soft-2: var(--shell);
+    --border-color: var(--line);
+    --border-input: var(--line);
+}
+
+[data-theme="mesin-tik"] body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Special Elite', 'Courier New', Courier, monospace;
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+[data-theme="mesin-tik"] h1,
+[data-theme="mesin-tik"] h2,
+[data-theme="mesin-tik"] h3,
+[data-theme="mesin-tik"] .serif,
+[data-theme="mesin-tik"] .wordmark {
+    font-family: 'Special Elite', 'Courier New', Courier, monospace;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--ink);
+}
+
+[data-theme="mesin-tik"] a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+[data-theme="mesin-tik"] .container {
+    max-width: 640px;
+}
+
+[data-theme="mesin-tik"] .site-header {
+    border-bottom: 1px dashed var(--line);
+    padding-bottom: 14px;
+    margin-bottom: 24px;
+}
+
+[data-theme="mesin-tik"] .wordmark {
+    font-size: 16px;
+    text-decoration: underline;
+}
+
+[data-theme="mesin-tik"] .profile-block {
+    margin-bottom: 24px;
+}
+
+[data-theme="mesin-tik"] .profile-block h1 {
+    font-size: 1.35rem;
+    font-weight: 400;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    margin-bottom: 10px;
+}
+
+[data-theme="mesin-tik"] .profile-block p,
+[data-theme="mesin-tik"] .blog-landing-content {
+    font-size: 15.5px;
+    line-height: 1.8;
+    color: var(--ink);
+}
+
+[data-theme="mesin-tik"] .profile-nav {
+    margin-top: 12px;
+    padding-top: 0;
+    border-top: none;
+    gap: 14px;
+    font-size: 15px;
+}
+
+[data-theme="mesin-tik"] .profile-nav a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+[data-theme="mesin-tik"] .profile-nav a.current {
+    font-weight: 400;
+    background: var(--accent-wash);
+    padding: 0 4px;
+}
+
+[data-theme="mesin-tik"] .profile-nav .rss-link {
+    margin-left: 0;
+    color: var(--ink-soft) !important;
+}
+
+[data-theme="mesin-tik"] .landing-lists {
+    margin-top: 30px;
+    gap: 28px;
+}
+
+[data-theme="mesin-tik"] .section-label {
+    font-family: 'Special Elite', 'Courier New', Courier, monospace;
+    font-size: 14px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+}
+
+[data-theme="mesin-tik"] .post-row,
+[data-theme="mesin-tik"] .archive-item {
+    border-bottom: 1px dashed var(--line);
+    padding: 12px 0;
+}
+
+[data-theme="mesin-tik"] .post-row h3 {
+    font-size: 17px;
+}
+
+[data-theme="mesin-tik"] .post-row h3 a,
+[data-theme="mesin-tik"] .archive-item a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+[data-theme="mesin-tik"] .post-header h1 {
+    font-size: 1.6rem;
+    line-height: 1.35;
+}
+
+[data-theme="mesin-tik"] .post-content {
+    font-family: 'Special Elite', 'Courier New', Courier, monospace;
+    font-size: 16px;
+    line-height: 1.85;
+    color: var(--ink);
+}
+
+[data-theme="mesin-tik"] .post-content blockquote {
+    border-left: 2px dashed var(--ink-soft);
+    color: var(--ink-soft);
+}
+
+[data-theme="mesin-tik"] .post-content code,
+[data-theme="mesin-tik"] .post-content pre,
+[data-theme="mesin-tik"] .post-content img,
+[data-theme="mesin-tik"] .like-btn,
+[data-theme="mesin-tik"] .btn,
+[data-theme="mesin-tik"] .post-feedback-box,
+[data-theme="mesin-tik"] .letterbird-contact-card,
+[data-theme="mesin-tik"] .share-btn {
+    border-radius: 0;
+}
+
+[data-theme="mesin-tik"] .post-share,
+[data-theme="mesin-tik"] .post-footer,
+[data-theme="mesin-tik"] .post-other-posts {
+    border-top-style: dashed;
+}
+
+[data-theme="mesin-tik"] .footer {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    border-top: none;
+    padding-top: 28px;
+    margin-top: 36px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--ink-soft);
+}
+
+[data-theme="mesin-tik"] .footer a {
+    color: var(--ink);
+    text-decoration: underline;
+}

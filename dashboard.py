@@ -11,6 +11,7 @@ from flask_login import login_required, current_user
 from database import get_db, update_sitemap
 from auth import get_registration_mode, MODE_VALID, PASSWORD_MIN, PASSWORD_MAX_BYTES
 from i18n import t, get_lang
+from themes import THEMES, VALID_THEMES, get_theme, resolve_theme
 
 dashboard_bp = Blueprint('dashboard', __name__, url_prefix='/dashboard')
 
@@ -247,7 +248,7 @@ def preview_post():
         post=dummy_post,
         sudah_like=False,
         custom_pages=custom_pages,
-        page_theme=user['theme_preference'] or 'light',
+        page_theme=resolve_theme(user['theme_preference']),
         is_preview=True
     )
 
@@ -288,8 +289,6 @@ def _clean_handle(value, base_domains=()):
 @dashboard_bp.route('/profil', methods=['GET', 'POST'])
 @login_required
 def profile():
-    TEMA_VALID = ('light', 'dark', 'sepia', 'forest')
-
     if request.method == 'POST':
         display_name = request.form['display_name'].strip()
         website = request.form['website'].strip()
@@ -302,7 +301,7 @@ def profile():
 
         if not display_name:
             error = t('profile.err_display_empty')
-        elif theme_preference not in TEMA_VALID:
+        elif theme_preference not in VALID_THEMES:
             error = t('profile.err_theme_invalid')
 
         if error is None:
@@ -319,7 +318,7 @@ def profile():
 
         flash(error, 'error')
 
-    return render_template('dashboard/profil.html')
+    return render_template('dashboard/profil.html', themes=THEMES)
 
 @dashboard_bp.route('/password', methods=['GET', 'POST'])
 @login_required
@@ -1139,3 +1138,86 @@ def admin_review_payment(payment_id):
         flash(t(msg_key, username=payment['username']), 'sukses')
 
     return redirect(url_for('dashboard.admin_payments', status=current_filter))
+
+
+@dashboard_bp.route('/tema')
+@login_required
+def themes():
+    active_theme = resolve_theme(getattr(current_user, 'theme_preference', 'light'))
+    return render_template('dashboard/tema.html', themes=THEMES, active_theme=active_theme)
+
+
+@dashboard_bp.route('/tema/terapkan', methods=['POST'])
+@login_required
+def apply_theme():
+    selected = request.form.get('theme', '').strip()
+    if selected not in VALID_THEMES:
+        flash(t('profile.err_theme_invalid'), 'error')
+        return redirect(url_for('dashboard.themes'))
+
+    db = get_db()
+    db.execute(
+        'UPDATE users SET theme_preference = ? WHERE id = ?',
+        (selected, current_user.id)
+    )
+    db.commit()
+    theme_info = get_theme(selected)
+    flash(t('themes.msg_applied', name=t(theme_info['name_key'])), 'sukses')
+    return redirect(url_for('dashboard.themes'))
+
+
+@dashboard_bp.route('/tema/preview/<theme_id>')
+@login_required
+def preview_theme(theme_id):
+    if theme_id not in VALID_THEMES:
+        abort(404)
+
+    db = get_db()
+    user = db.execute('SELECT * FROM users WHERE id = ?', (current_user.id,)).fetchone()
+    if user is None:
+        abort(404)
+
+    recent_posts = db.execute(
+        '''SELECT p.*, COUNT(DISTINCT l.id) as like_count
+           FROM posts p
+           LEFT JOIN likes l ON p.id = l.post_id
+           WHERE p.user_id = ? AND p.status = 'published'
+           GROUP BY p.id
+           ORDER BY p.created_at DESC
+           LIMIT 3''',
+        (user['id'],)
+    ).fetchall()
+
+    popular_posts = db.execute(
+        '''SELECT p.*, COUNT(DISTINCT l.id) as like_count
+           FROM posts p
+           LEFT JOIN likes l ON p.id = l.post_id
+           WHERE p.user_id = ? AND p.status = 'published'
+           GROUP BY p.id
+           ORDER BY like_count DESC, p.created_at DESC
+           LIMIT 3''',
+        (user['id'],)
+    ).fetchall()
+
+    landing_page = db.execute(
+        'SELECT * FROM pages WHERE user_id = ? AND type = ?',
+        (user['id'], 'landing')
+    ).fetchone()
+
+    custom_pages = db.execute(
+        'SELECT * FROM pages WHERE user_id = ? AND type = ?',
+        (user['id'], 'custom')
+    ).fetchall()
+
+    return render_template(
+        'public/blog.html',
+        user=user,
+        recent_posts=recent_posts,
+        popular_posts=popular_posts,
+        landing_page=landing_page,
+        custom_pages=custom_pages,
+        meta_description='',
+        page_theme=theme_id,
+        is_theme_preview=True,
+        preview_theme_info=get_theme(theme_id),
+    )

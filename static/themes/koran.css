@@ -1,0 +1,233 @@
+/* ==========================================================================
+   Qata Theme: Koran (Broadsheet / Surat Kabar Klasik)
+   ========================================================================== */
+
+[data-theme="koran"] {
+    --paper: #FAF7F0;
+    --paper-raised: #F1ECE0;
+    --ink: #181816;
+    --ink-soft: #4D4A43;
+    --ink-faint: #736E63;
+    --line: #CFC9BC;
+    --accent: #7A1C1C;
+    --accent-soft: #9E4A4A;
+    --accent-wash: #EFE5E5;
+    --shell: #EBE5D6;
+    --focus: #7A1C1C;
+    color-scheme: light;
+
+    --text-primary: var(--ink);
+    --text-secondary: var(--ink-soft);
+    --text-muted: var(--ink-faint);
+    --text-faint: var(--ink-faint);
+    --text-hover: var(--ink);
+    --link-hover: var(--accent);
+    --bg-primary: var(--paper);
+    --bg-soft: var(--paper-raised);
+    --bg-soft-2: var(--shell);
+    --border-color: var(--line);
+    --border-input: var(--line);
+}
+
+[data-theme="koran"] body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Literata", Georgia, "Times New Roman", serif;
+    font-size: 1.03rem;
+    line-height: 1.72;
+}
+
+[data-theme="koran"] .container {
+    max-width: 820px;
+}
+
+[data-theme="koran"] .site-header {
+    padding-bottom: 10px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid #181816;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+[data-theme="koran"] .wordmark {
+    font-family: "Literata", Georgia, serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+[data-theme="koran"] .header-links {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+}
+
+[data-theme="koran"] .profile-block {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+[data-theme="koran"] .profile-block h1 {
+    font-family: "Literata", Georgia, "Times New Roman", serif;
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 10px;
+}
+
+[data-theme="koran"] .profile-block p,
+[data-theme="koran"] .blog-landing-content {
+    max-width: 58ch;
+    margin: 10px auto 0;
+    font-size: 1rem;
+    font-style: italic;
+    color: var(--ink-soft);
+}
+
+[data-theme="koran"] .profile-nav {
+    justify-content: center;
+    margin-top: 20px;
+    padding: 10px 0;
+    border-top: 3px double #181816;
+    border-bottom: 1px solid #181816;
+    gap: 12px 22px;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+[data-theme="koran"] .profile-nav .rss-link {
+    margin-left: 0;
+}
+
+[data-theme="koran"] .landing-lists {
+    margin-top: 32px;
+    gap: 28px;
+}
+
+@media (min-width: 680px) {
+    [data-theme="koran"] .landing-lists {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0;
+        align-items: start;
+    }
+
+    [data-theme="koran"] .landing-lists > div:first-child:not(:only-child) {
+        padding-right: 28px;
+    }
+
+    [data-theme="koran"] .landing-lists > div:nth-child(2) {
+        border-left: 1px solid var(--line);
+        padding-left: 28px;
+    }
+
+    [data-theme="koran"] .landing-lists > .empty-state {
+        grid-column: 1 / -1;
+    }
+}
+
+[data-theme="koran"] .section-label {
+    font-family: "Literata", Georgia, serif;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #181816;
+    border-bottom: 2px solid #181816;
+    padding-bottom: 6px;
+    margin-bottom: 14px;
+}
+
+[data-theme="koran"] .post-row {
+    padding: 14px 0;
+}
+
+[data-theme="koran"] .post-row h3 {
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.32;
+}
+
+[data-theme="koran"] .meta,
+[data-theme="koran"] .post-meta,
+[data-theme="koran"] .archive-meta {
+    font-size: 12.5px;
+    letter-spacing: 0.03em;
+}
+
+[data-theme="koran"] .post-header {
+    text-align: center;
+    padding-bottom: 20px;
+    margin-bottom: 28px;
+    border-bottom: 3px double #181816;
+}
+
+[data-theme="koran"] .post-header .post-meta {
+    justify-content: center;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-size: 12px;
+}
+
+[data-theme="koran"] .post-header h1 {
+    font-size: clamp(2rem, 4.5vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.18;
+    margin: 12px 0 0;
+}
+
+[data-theme="koran"] .post-content {
+    max-width: 68ch;
+    margin: 0 auto;
+    font-size: 1.1rem;
+    line-height: 1.8;
+}
+
+@media (min-width: 640px) {
+    [data-theme="koran"] .post-content > p:first-of-type::first-letter {
+        float: left;
+        font-size: 3.2em;
+        line-height: 0.85;
+        padding-right: 8px;
+        padding-top: 4px;
+        font-weight: 600;
+        color: #181816;
+    }
+}
+
+[data-theme="koran"] .post-content blockquote {
+    border-left: 3px solid #181816;
+    color: var(--ink-soft);
+}
+
+[data-theme="koran"] .post-content code,
+[data-theme="koran"] .post-content pre,
+[data-theme="koran"] .post-content img,
+[data-theme="koran"] .post-feedback-box,
+[data-theme="koran"] .letterbird-contact-card,
+[data-theme="koran"] .like-btn,
+[data-theme="koran"] .btn,
+[data-theme="koran"] .share-btn {
+    border-radius: 0;
+}
+
+[data-theme="koran"] .archive-year-title {
+    font-family: "Literata", Georgia, serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #181816;
+    border-bottom: 2px solid #181816;
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+}
+
+[data-theme="koran"] .footer {
+    border-top: 3px double #181816;
+    padding-top: 18px;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}

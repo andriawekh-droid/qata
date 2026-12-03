@@ -4,6 +4,7 @@ import mistune
 from flask import Blueprint, render_template, request, abort, jsonify, Response, redirect, url_for, flash, current_app, g
 from database import get_db
 from i18n import t, get_lang
+from themes import resolve_theme
 
 def render_markdown(content):
     markdown = mistune.create_markdown(plugins=['strikethrough', 'table'])
@@ -288,7 +289,7 @@ def user_blog(username):
                            landing_page=landing_page,
                            custom_pages=custom_pages,
                            meta_description=meta_description,
-                           page_theme=user['theme_preference'] or 'light')
+                           page_theme=resolve_theme(user['theme_preference']))
 
 @public_bp.route('/<username>/tulisan')
 def user_archive(username):
@@ -338,7 +339,7 @@ def user_archive(username):
                            archive=archive,
                            custom_pages=custom_pages,
                            meta_description=meta_description,
-                           page_theme=user['theme_preference'] or 'light')
+                           page_theme=resolve_theme(user['theme_preference']))
 
 @public_bp.route('/<username>/tentang')
 def user_about(username):
@@ -375,7 +376,7 @@ def user_about(username):
                            page=page,
                            custom_pages=custom_pages,
                            meta_description=meta_description,
-                           page_theme=user['theme_preference'] or 'light')
+                           page_theme=resolve_theme(user['theme_preference']))
 
 @public_bp.route('/<username>/page/<slug>')
 def user_page(username, slug):
@@ -413,7 +414,7 @@ def user_page(username, slug):
                            page=page,
                            custom_pages=custom_pages,
                            meta_description=meta_description,
-                           page_theme=user['theme_preference'] or 'light')
+                           page_theme=resolve_theme(user['theme_preference']))
 
 @public_bp.route('/<username>/<slug>')
 def post_detail(username, slug):
@@ -485,7 +486,7 @@ def post_detail(username, slug):
                            other_posts=other_posts,
                            meta_description=meta_description,
                            post_image=post_image,
-                           page_theme=user['theme_preference'] or 'light')
+                           page_theme=resolve_theme(user['theme_preference']))
 
 @public_bp.route('/like/<int:post_id>', methods=['POST'])
 def like_post(post_id):

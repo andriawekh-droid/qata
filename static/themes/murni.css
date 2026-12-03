@@ -1,0 +1,235 @@
+/* ==========================================================================
+   Qata Theme: HTML Murni (Browser Default 1990s Minimal)
+   ========================================================================== */
+
+[data-theme="murni"] {
+    --paper: #FFFFFF;
+    --paper-raised: #F6F6F6;
+    --ink: #000000;
+    --ink-soft: #222222;
+    --ink-faint: #555555;
+    --line: #CCCCCC;
+    --accent: #0000EE;
+    --accent-soft: #551A8B;
+    --accent-wash: #E6E6FA;
+    --shell: #F0F0F0;
+    --focus: #0000EE;
+    color-scheme: light;
+
+    --text-primary: var(--ink);
+    --text-secondary: var(--ink-soft);
+    --text-muted: var(--ink-faint);
+    --text-faint: var(--ink-faint);
+    --text-hover: var(--ink);
+    --link-hover: #0000EE;
+    --bg-primary: var(--paper);
+    --bg-soft: var(--paper-raised);
+    --bg-soft-2: var(--shell);
+    --border-color: var(--line);
+    --border-input: var(--line);
+}
+
+[data-theme="murni"] body {
+    background: #FFFFFF;
+    color: #000000;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 16px;
+    line-height: 1.45;
+    -webkit-font-smoothing: auto;
+}
+
+[data-theme="murni"] h1,
+[data-theme="murni"] h2,
+[data-theme="murni"] h3,
+[data-theme="murni"] .serif,
+[data-theme="murni"] .wordmark {
+    font-family: "Times New Roman", Times, serif;
+    font-weight: 700;
+    letter-spacing: normal;
+    color: #000000;
+}
+
+[data-theme="murni"] a {
+    color: #0000EE;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    transition: none;
+}
+
+[data-theme="murni"] a:visited {
+    color: #551A8B;
+}
+
+[data-theme="murni"] a:active {
+    color: #FF0000;
+}
+
+[data-theme="murni"] .container {
+    max-width: 640px;
+    padding: 1.5rem 1.25rem 3rem;
+}
+
+[data-theme="murni"] .site-header {
+    padding-bottom: 8px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #CCCCCC;
+}
+
+[data-theme="murni"] .wordmark {
+    font-size: 16px;
+    color: #0000EE;
+}
+
+[data-theme="murni"] .header-links a {
+    color: #0000EE;
+}
+
+[data-theme="murni"] .profile-block {
+    margin-bottom: 20px;
+}
+
+[data-theme="murni"] .profile-block h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 8px;
+}
+
+[data-theme="murni"] .profile-block p,
+[data-theme="murni"] .blog-landing-content {
+    margin: 10px 0 0;
+    font-size: 16px;
+    line-height: 1.45;
+    color: #000000;
+}
+
+[data-theme="murni"] .profile-nav {
+    margin-top: 10px;
+    padding-top: 0;
+    border-top: none;
+    gap: 12px;
+    font-size: 16px;
+}
+
+[data-theme="murni"] .profile-nav a {
+    color: #0000EE;
+    text-decoration: underline;
+}
+
+[data-theme="murni"] .profile-nav a:visited {
+    color: #551A8B;
+}
+
+[data-theme="murni"] .profile-nav a.current {
+    color: #000000;
+    font-weight: 700;
+}
+
+[data-theme="murni"] .profile-nav .rss-link {
+    margin-left: 0;
+    color: #0000EE !important;
+}
+
+[data-theme="murni"] .landing-lists {
+    margin-top: 24px;
+    gap: 20px;
+}
+
+[data-theme="murni"] .section-label {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #000000;
+    margin-bottom: 8px;
+}
+
+[data-theme="murni"] .post-row {
+    padding: 6px 0;
+    border-bottom: none;
+}
+
+[data-theme="murni"] .post-row h3 {
+    font-size: 1.05rem;
+    font-weight: 400;
+    margin: 0 0 2px;
+}
+
+[data-theme="murni"] .post-row h3 a {
+    color: #0000EE;
+    text-decoration: underline;
+}
+
+[data-theme="murni"] .post-row h3 a:visited {
+    color: #551A8B;
+}
+
+[data-theme="murni"] .meta,
+[data-theme="murni"] .post-meta,
+[data-theme="murni"] .archive-meta {
+    font-size: 14px;
+    color: #555555;
+}
+
+[data-theme="murni"] .post-header h1 {
+    font-size: 1.9rem;
+    font-weight: 700;
+    margin: 8px 0 14px;
+}
+
+[data-theme="murni"] .post-content {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #000000;
+}
+
+[data-theme="murni"] .post-content p {
+    margin-bottom: 1rem;
+}
+
+[data-theme="murni"] .post-content blockquote {
+    border-left: 2px solid #999999;
+    color: #222222;
+}
+
+[data-theme="murni"] .post-content code,
+[data-theme="murni"] .post-content pre {
+    font-family: "Courier New", Courier, monospace;
+    border-radius: 0;
+}
+
+[data-theme="murni"] .post-content img {
+    border-radius: 0;
+    box-shadow: none;
+}
+
+[data-theme="murni"] .like-btn,
+[data-theme="murni"] .btn,
+[data-theme="murni"] .post-feedback-box,
+[data-theme="murni"] .letterbird-contact-card,
+[data-theme="murni"] .share-btn {
+    border-radius: 0;
+}
+
+[data-theme="murni"] .archive-item {
+    padding: 5px 0;
+    border-bottom: none;
+}
+
+[data-theme="murni"] .archive-item a {
+    color: #0000EE;
+    text-decoration: underline;
+}
+
+[data-theme="murni"] .footer {
+    border-top: 1px solid #CCCCCC;
+    margin-top: 28px;
+    padding-top: 12px;
+    font-size: 14px;
+    color: #000000;
+}
+
+[data-theme="murni"] .footer a {
+    color: #0000EE;
+    text-decoration: underline;
+}
