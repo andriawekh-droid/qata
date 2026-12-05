@@ -96,6 +96,12 @@ app.config.from_mapping(
     DATABASE=app.instance_path + '/qata.db',
     BASE_DOMAIN=BASE_DOMAIN,
     SUBDOMAIN_ENABLED=SUBDOMAIN_ENABLED,
+    SESSION_COOKIE_NAME='qata_session',
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Lax',
+    REMEMBER_COOKIE_NAME='qata_remember',
+    REMEMBER_COOKIE_HTTPONLY=True,
+    REMEMBER_COOKIE_SAMESITE='Lax',
 )
 
 if SUBDOMAIN_ENABLED and '.' in BASE_DOMAIN:
@@ -134,6 +140,16 @@ def set_security_headers(response):
         "font-src 'self' data: https:; "
         "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
     )
+
+    if 'session' in request.cookies:
+        response.delete_cookie('session')
+        if SUBDOMAIN_ENABLED and '.' in BASE_DOMAIN:
+            response.delete_cookie('session', domain='.' + BASE_DOMAIN)
+    if 'remember_token' in request.cookies:
+        response.delete_cookie('remember_token')
+        if SUBDOMAIN_ENABLED and '.' in BASE_DOMAIN:
+            response.delete_cookie('remember_token', domain='.' + BASE_DOMAIN)
+
     return response
 
 @app.route('/.well-known/security.txt')

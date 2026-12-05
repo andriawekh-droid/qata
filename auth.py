@@ -308,6 +308,7 @@ def login():
             db.commit()
 
             user = _user_from_row(row)
+            session.clear()
             login_user(user)
             return redirect(url_for('dashboard.index'))
 
@@ -327,5 +328,6 @@ def login():
 @login_required
 def logout():
     logout_user()
+    session.clear()
     flash(t('auth.msg_logout_ok'), 'sukses')
     return redirect(url_for('auth.login'))
