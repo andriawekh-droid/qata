@@ -291,7 +291,6 @@ def _clean_handle(value, base_domains=()):
 def profile():
     if request.method == 'POST':
         display_name = request.form['display_name'].strip()
-        bio = request.form.get('bio', '').strip()
         website = request.form['website'].strip()
         twitter = _clean_handle(request.form.get('twitter', ''), ('twitter.com', 'x.com'))
         instagram = _clean_handle(request.form.get('instagram', ''), ('instagram.com',))
@@ -309,9 +308,9 @@ def profile():
             db = get_db()
             db.execute(
                 '''UPDATE users
-                   SET display_name = ?, bio = ?, website = ?, twitter = ?, instagram = ?, threads = ?, letterbird = ?, theme_preference = ?
+                   SET display_name = ?, website = ?, twitter = ?, instagram = ?, threads = ?, letterbird = ?, theme_preference = ?
                    WHERE id = ?''',
-                (display_name, bio, website, twitter, instagram, threads, letterbird, theme_preference, current_user.id)
+                (display_name, website, twitter, instagram, threads, letterbird, theme_preference, current_user.id)
             )
             db.commit()
             flash(t('profile.msg_updated'), 'sukses')

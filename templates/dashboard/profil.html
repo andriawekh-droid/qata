@@ -17,11 +17,6 @@
                    value="{{ current_user.display_name or '' }}">
         </div>
         <div class="form-group">
-            <label for="bio">{{ t('profile.bio') }}</label>
-            <textarea id="bio" name="bio" rows="4">{{ current_user.bio or '' }}</textarea>
-            <small>{{ t('profile.bio_hint') }}</small>
-        </div>
-        <div class="form-group">
             <label for="website">{{ t('profile.website') }}</label>
             <input type="url" id="website" name="website"
                    value="{{ current_user.website or '' }}"
