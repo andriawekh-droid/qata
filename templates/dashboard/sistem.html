@@ -76,6 +76,61 @@
     <p class="sistem-uptime">{{ stats.uptime }}</p>
 </section>
 
+<section class="sistem-section">
+    <h2>{{ t('sys.backup_heading') }}</h2>
+    <div class="sistem-grid">
+        <div class="sistem-card">
+            <span class="sistem-label">{{ t('sys.backup_db_size') }}</span>
+            <span class="sistem-value">{{ stats.db_size }}</span>
+        </div>
+        <div class="sistem-card">
+            <span class="sistem-label">{{ t('sys.backup_media_size') }}</span>
+            <span class="sistem-value">{{ stats.media_size }}</span>
+        </div>
+    </div>
+    <div class="sistem-backup-actions">
+        <form method="POST" action="{{ url_for('dashboard.backup_database') }}">
+            <button type="submit" class="btn">{{ t('sys.backup_btn_db') }}</button>
+        </form>
+        <form method="POST" action="{{ url_for('dashboard.backup_full') }}">
+            <button type="submit" class="btn btn-secondary">{{ t('sys.backup_btn_full') }}</button>
+        </form>
+    </div>
+    <p class="sistem-backup-note">{{ t('sys.backup_note') }}</p>
+
+    <div class="sistem-backup-history">
+        <h3>{{ t('sys.backup_history_heading') }}</h3>
+        {% if backup_history %}
+        <table class="post-table">
+            <thead>
+                <tr>
+                    <th>{{ t('sys.backup_history_col_file') }}</th>
+                    <th>{{ t('sys.backup_history_col_date') }}</th>
+                    <th>{{ t('sys.backup_history_col_size') }}</th>
+                    <th>{{ t('sys.backup_history_col_action') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in backup_history %}
+                <tr>
+                    <td><code>{{ item.name }}</code></td>
+                    <td>{{ item.mtime }}</td>
+                    <td>{{ item.size }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('dashboard.download_backup_history', filename=item.name) }}">
+                            <button type="submit" class="btn-link">{{ t('sys.backup_history_download') }}</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="sistem-backup-note">{{ t('sys.backup_history_empty') }}</p>
+        {% endif %}
+    </div>
+</section>
+
 <section class="dashboard-nav">
     <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">{{ t('pages.back_dash') }}</a>
     <a href="{{ url_for('dashboard.admin_index') }}" class="btn btn-secondary">{{ t('dash.menu_admin_panel') }}</a>

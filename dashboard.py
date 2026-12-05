@@ -3,10 +3,13 @@ import io
 import re
 import hashlib
 import secrets
+import sqlite3
+import tempfile
+import zipfile
 import bcrypt
 import mistune
 from PIL import Image, ImageOps
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, make_response, jsonify, current_app, send_from_directory
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, make_response, jsonify, current_app, send_from_directory, send_file
 from flask_login import login_required, current_user
 from database import get_db, update_sitemap, ensure_user_default_pages
 from auth import get_registration_mode, MODE_VALID, PASSWORD_MIN, PASSWORD_MAX_BYTES
@@ -837,6 +840,61 @@ def admin_landing():
 
     return render_template('dashboard/admin_landing.html', settings=settings)
 
+def _safe_remove(path):
+    """Hapus file sementara jika masih ada."""
+    if path:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+def _dir_size_bytes(path):
+    """Hitung total ukuran file di dalam direktori."""
+    if not path or not os.path.isdir(path):
+        return 0
+    total = 0
+    for root, _, files in os.walk(path):
+        for fname in files:
+            fpath = os.path.join(root, fname)
+            try:
+                total += os.path.getsize(fpath)
+            except OSError:
+                pass
+    return total
+
+def _format_bytes(num_bytes):
+    """Format ukuran byte menjadi B, KB, MB, atau GB."""
+    size = float(max(0, num_bytes))
+    for unit in ('B', 'KB', 'MB', 'GB'):
+        if size < 1024 or unit == 'GB':
+            if unit in ('B', 'KB'):
+                return f'{round(size)} {unit}'
+            return f'{size:.1f} {unit}'
+        size /= 1024.0
+
+def _create_sqlite_backup_file(db_path):
+    """Buat salinan konsisten SQLite ke file sementara memakai Online Backup API."""
+    tmp = tempfile.NamedTemporaryFile(prefix='qata_backup_', suffix='.db', delete=False)
+    tmp_path = tmp.name
+    tmp.close()
+    src = None
+    dst = None
+    try:
+        src = sqlite3.connect(db_path)
+        dst = sqlite3.connect(tmp_path)
+        src.backup(dst)
+    except Exception:
+        if dst:
+            dst.close()
+        if src:
+            src.close()
+        _safe_remove(tmp_path)
+        raise
+    else:
+        dst.close()
+        src.close()
+    return tmp_path
+
 @dashboard_bp.route('/sistem')
 @login_required
 def sistem():
@@ -867,6 +925,12 @@ def sistem():
     total_likes = db.execute('SELECT COUNT(*) FROM likes').fetchone()[0]
     total_drafts = db.execute('SELECT COUNT(*) FROM posts WHERE status = "draft"').fetchone()[0]
 
+    db_path = current_app.config.get('DATABASE', '')
+    db_bytes = os.path.getsize(db_path) if db_path and os.path.isfile(db_path) else 0
+    uploads_dir = os.path.join(current_app.root_path, 'static', 'uploads')
+    proofs_dir = os.path.join(current_app.instance_path, 'payment_proofs')
+    media_bytes = _dir_size_bytes(uploads_dir) + _dir_size_bytes(proofs_dir)
+
     stats = {
         'cpu': cpu,
         'ram_used': round(ram.used / 1024 / 1024),
@@ -884,9 +948,141 @@ def sistem():
         'total_drafts': total_drafts,
         'total_views': total_views,
         'total_likes': total_likes,
+        'db_size': _format_bytes(db_bytes),
+        'media_size': _format_bytes(media_bytes),
     }
 
-    return render_template('dashboard/sistem.html', stats=stats)
+    return render_template(
+        'dashboard/sistem.html',
+        stats=stats,
+        backup_history=_list_backup_history(),
+    )
+
+BACKUP_HISTORY_RE = re.compile(r'^qata_\d{8}_\d{6}\.db$')
+BACKUP_HISTORY_LIMIT = 10
+
+def _get_backup_dir():
+    return current_app.config.get('BACKUP_DIR') or os.environ.get('QATA_BACKUP_DIR', '/root/qata_backups')
+
+def _list_backup_history(limit=BACKUP_HISTORY_LIMIT):
+    """Ambil daftar maksimal `limit` file backup otomatis terbaru dari disk."""
+    from datetime import datetime
+    backup_dir = _get_backup_dir()
+    if not backup_dir or not os.path.isdir(backup_dir):
+        return []
+    try:
+        entries = os.listdir(backup_dir)
+    except OSError:
+        return []
+
+    matched = sorted((f for f in entries if BACKUP_HISTORY_RE.match(f)), reverse=True)
+    items = []
+    for fname in matched[:limit]:
+        fpath = os.path.join(backup_dir, fname)
+        try:
+            st = os.stat(fpath)
+        except OSError:
+            continue
+        if not os.path.isfile(fpath):
+            continue
+        items.append({
+            'name': fname,
+            'size': _format_bytes(st.st_size),
+            'mtime': datetime.fromtimestamp(st.st_mtime).strftime('%Y-%m-%d %H:%M:%S'),
+        })
+    return items
+
+def _apply_no_store_headers(response):
+    response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, private'
+    response.headers['Pragma'] = 'no-cache'
+    return response
+
+@dashboard_bp.route('/sistem/backup/db', methods=['POST'])
+@login_required
+def backup_database():
+    if not current_user.is_admin:
+        abort(403)
+
+    from datetime import datetime
+    db_path = current_app.config['DATABASE']
+    tmp_path = _create_sqlite_backup_file(db_path)
+    ts = datetime.now().strftime('%Y%m%d_%H%M%S')
+    resp = send_file(
+        tmp_path,
+        as_attachment=True,
+        download_name=f'qata_db_{ts}.db',
+        mimetype='application/x-sqlite3',
+    )
+    resp.call_on_close(lambda: _safe_remove(tmp_path))
+    return _apply_no_store_headers(resp)
+
+@dashboard_bp.route('/sistem/backup/lengkap', methods=['POST'])
+@login_required
+def backup_full():
+    if not current_user.is_admin:
+        abort(403)
+
+    from datetime import datetime
+    db_path = current_app.config['DATABASE']
+    tmp_db_path = _create_sqlite_backup_file(db_path)
+    tmp_zip = tempfile.NamedTemporaryFile(prefix='qata_full_', suffix='.zip', delete=False)
+    tmp_zip_path = tmp_zip.name
+    tmp_zip.close()
+
+    try:
+        with zipfile.ZipFile(tmp_zip_path, 'w') as zf:
+            # Kompres database saja; gambar dan bukti pembayaran disimpan tanpa kompresi ulang (hemat CPU)
+            zf.write(tmp_db_path, arcname='qata.db', compress_type=zipfile.ZIP_DEFLATED)
+
+            media_dirs = (
+                (os.path.join(current_app.root_path, 'static', 'uploads'), 'static/uploads'),
+                (os.path.join(current_app.instance_path, 'payment_proofs'), 'instance/payment_proofs'),
+            )
+            for base_dir, arc_prefix in media_dirs:
+                if not os.path.isdir(base_dir):
+                    continue
+                for root, _, files in os.walk(base_dir):
+                    for fname in files:
+                        full_path = os.path.join(root, fname)
+                        rel_path = os.path.relpath(full_path, base_dir).replace(os.sep, '/')
+                        zf.write(full_path, arcname=f'{arc_prefix}/{rel_path}', compress_type=zipfile.ZIP_STORED)
+    except Exception:
+        _safe_remove(tmp_zip_path)
+        raise
+    finally:
+        _safe_remove(tmp_db_path)
+
+    ts = datetime.now().strftime('%Y%m%d_%H%M%S')
+    resp = send_file(
+        tmp_zip_path,
+        as_attachment=True,
+        download_name=f'qata_full_{ts}.zip',
+        mimetype='application/zip',
+    )
+    resp.call_on_close(lambda: _safe_remove(tmp_zip_path))
+    return _apply_no_store_headers(resp)
+
+@dashboard_bp.route('/sistem/backup/riwayat/<filename>', methods=['POST'])
+@login_required
+def download_backup_history(filename):
+    if not current_user.is_admin:
+        abort(403)
+    if not BACKUP_HISTORY_RE.match(filename):
+        abort(400)
+
+    backup_dir = _get_backup_dir()
+    target_path = os.path.join(backup_dir, filename)
+    if not os.path.isfile(target_path):
+        abort(404)
+
+    resp = send_from_directory(
+        backup_dir,
+        filename,
+        as_attachment=True,
+        download_name=filename,
+        mimetype='application/x-sqlite3',
+    )
+    return _apply_no_store_headers(resp)
 
 @dashboard_bp.route('/donasi', methods=['GET', 'POST'])
 @login_required

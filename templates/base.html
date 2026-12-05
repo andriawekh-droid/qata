@@ -6,7 +6,7 @@
     <title>{% block title %}Qata{% endblock %}</title>
     {% block meta %}{% endblock %}
     {% block head %}{% endblock %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=24">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=25">
     {% if page_theme in custom_theme_css %}
     <link rel="stylesheet" href="{{ url_for('static', filename=custom_theme_css[page_theme]) }}?v=1">
     {% endif %}

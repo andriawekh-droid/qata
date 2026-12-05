@@ -1201,6 +1201,24 @@ td.post-actions { display: table-cell; white-space: nowrap; }
 .sistem-bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .sistem-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; }
 .sistem-bar-warn { background: var(--danger); }
+.sistem-backup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+.sistem-backup-note {
+    font-size: 0.85rem;
+    color: var(--ink-faint);
+    margin: 0;
+}
+.sistem-backup-history {
+    margin-top: 1.5rem;
+}
+.sistem-backup-history h3 {
+    font-size: 1rem;
+    margin-bottom: 0.75rem;
+}
 
 /* Pagination Dashboard */
 .pagination {
