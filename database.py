@@ -198,7 +198,25 @@ def init_db():
             'INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)',
             (key, value)
         )
+
+    existing_users = db.execute('SELECT id FROM users').fetchall()
+    for u in existing_users:
+        ensure_user_default_pages(db, u['id'])
+
     db.commit()
+
+def ensure_user_default_pages(db, user_id):
+    """Pastikan user memiliki halaman bawaan landing dan tentang."""
+    db.execute(
+        '''INSERT OR IGNORE INTO pages (user_id, type, slug, title, content, content_html)
+           VALUES (?, 'landing', NULL, 'Halaman Utama', '', '')''',
+        (user_id,)
+    )
+    db.execute(
+        '''INSERT OR IGNORE INTO pages (user_id, type, slug, title, content, content_html)
+           VALUES (?, 'tentang', NULL, 'Tentang', '', '')''',
+        (user_id,)
+    )
 
 def init_app(app):
     app.teardown_appcontext(close_db)

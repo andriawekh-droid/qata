@@ -8,7 +8,7 @@ import mistune
 from PIL import Image, ImageOps
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, make_response, jsonify, current_app, send_from_directory
 from flask_login import login_required, current_user
-from database import get_db, update_sitemap
+from database import get_db, update_sitemap, ensure_user_default_pages
 from auth import get_registration_mode, MODE_VALID, PASSWORD_MIN, PASSWORD_MAX_BYTES
 from i18n import t, get_lang
 from themes import THEMES, VALID_THEMES, get_theme, resolve_theme
@@ -291,6 +291,7 @@ def _clean_handle(value, base_domains=()):
 def profile():
     if request.method == 'POST':
         display_name = request.form['display_name'].strip()
+        bio = request.form.get('bio', '').strip()
         website = request.form['website'].strip()
         twitter = _clean_handle(request.form.get('twitter', ''), ('twitter.com', 'x.com'))
         instagram = _clean_handle(request.form.get('instagram', ''), ('instagram.com',))
@@ -308,9 +309,9 @@ def profile():
             db = get_db()
             db.execute(
                 '''UPDATE users
-                   SET display_name = ?, website = ?, twitter = ?, instagram = ?, threads = ?, letterbird = ?, theme_preference = ?
+                   SET display_name = ?, bio = ?, website = ?, twitter = ?, instagram = ?, threads = ?, letterbird = ?, theme_preference = ?
                    WHERE id = ?''',
-                (display_name, website, twitter, instagram, threads, letterbird, theme_preference, current_user.id)
+                (display_name, bio, website, twitter, instagram, threads, letterbird, theme_preference, current_user.id)
             )
             db.commit()
             flash(t('profile.msg_updated'), 'sukses')
@@ -477,6 +478,8 @@ def create_invite_code():
 @login_required
 def pages():
     db = get_db()
+    ensure_user_default_pages(db, current_user.id)
+    db.commit()
     user_pages = db.execute(
         'SELECT * FROM pages WHERE user_id = ? ORDER BY type',
         (current_user.id,)
@@ -509,11 +512,11 @@ def edit_page(page_id):
 
         if not title:
             error = t('editor.err_title_empty')
-        elif not content:
+        elif not content and page['type'] == 'custom':
             error = t('pages.err_content_empty')
 
         if error is None:
-            content_html = render_markdown(content)
+            content_html = render_markdown(content) if content else ''
             db.execute(
                 '''UPDATE pages
                    SET title = ?, content = ?, content_html = ?,

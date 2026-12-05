@@ -7,7 +7,7 @@ import time
 import bcrypt
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from flask_login import login_user, logout_user, login_required, UserMixin
-from database import get_db
+from database import get_db, ensure_user_default_pages
 from i18n import t
 
 auth_bp = Blueprint('auth', __name__)
@@ -247,12 +247,13 @@ def register():
         is_admin = 1 if user_count == 0 else 0
 
         try:
-            db.execute(
+            cur = db.execute(
                 '''INSERT INTO users
                    (username, email, password, display_name, is_admin)
                    VALUES (?, ?, ?, ?, ?)''',
                 (username, email, hashed.decode('utf-8'), username, is_admin)
             )
+            ensure_user_default_pages(db, cur.lastrowid)
             if code_row:
                 db.execute(
                     'UPDATE invite_codes SET used = 1 WHERE code = ?',

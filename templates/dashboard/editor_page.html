@@ -47,7 +47,7 @@
                 </div>
                 {% endif %}
             </div>
-            <textarea id="content" name="content" rows="20" required>{{ page['content'] if page else '' }}</textarea>
+            <textarea id="content" name="content" rows="20" {% if not page or page['type'] == 'custom' %}required{% endif %}>{{ page['content'] if page else '' }}</textarea>
             {% if can_upload_image %}
             <div id="uploadStatus" class="upload-status"></div>
             {% endif %}
