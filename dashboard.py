@@ -6,6 +6,7 @@ import secrets
 import sqlite3
 import tempfile
 import zipfile
+from urllib.parse import urlsplit
 import bcrypt
 import mistune
 from PIL import Image, ImageOps
@@ -304,7 +305,11 @@ def profile():
 
         if not display_name:
             error = t('profile.err_display_empty')
-        elif theme_preference not in VALID_THEMES:
+        elif website:
+            parsed_site = urlsplit(website)
+            if parsed_site.scheme.lower() not in ('http', 'https') or not parsed_site.netloc:
+                error = t('profile.err_website_invalid')
+        if error is None and theme_preference not in VALID_THEMES:
             error = t('profile.err_theme_invalid')
 
         if error is None:

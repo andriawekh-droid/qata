@@ -576,8 +576,15 @@ def user_rss(username):
             <pubDate>{pub_date}</pubDate>
         </item>'''
 
-    display_name = str(user['display_name'] or username)
-    bio = str(user['bio'] or '').replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+    landing_page = db.execute(
+        'SELECT content FROM pages WHERE user_id = ? AND type = ?',
+        (user['id'], 'landing')
+    ).fetchone()
+    raw_desc = (landing_page['content'] if landing_page else '') or user['bio'] or ''
+    channel_desc = extract_excerpt(raw_desc, max_len=200)
+
+    display_name = str(user['display_name'] or username).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+    bio = channel_desc.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
     rss = f'''<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">

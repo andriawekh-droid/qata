@@ -66,25 +66,26 @@
     </div>
     {% endif %}
 
-    {% if user['website'] or user['twitter'] or user['instagram'] or user['threads'] or user['letterbird'] %}
+    {% set valid_website = user['website'] if (user['website'] and user['website'].startswith(('http://', 'https://'))) else '' %}
+    {% if valid_website or user['twitter'] or user['instagram'] or user['threads'] or user['letterbird'] %}
     <div class="meta about-meta">
-        {% if user['website'] %}
-        <a href="{{ user['website'] }}" target="_blank" rel="noopener">{{ t('about.website') }}</a>
+        {% if valid_website %}
+        <a href="{{ valid_website }}" target="_blank" rel="noopener">{{ t('about.website') }}</a>
         {% endif %}
         {% if user['twitter'] %}
-        {% if user['website'] %}<span class="dot">&middot;</span>{% endif %}
+        {% if valid_website %}<span class="dot">&middot;</span>{% endif %}
         <a href="https://twitter.com/{{ user['twitter'] }}" target="_blank" rel="noopener">Twitter/X</a>
         {% endif %}
         {% if user['instagram'] %}
-        {% if user['website'] or user['twitter'] %}<span class="dot">&middot;</span>{% endif %}
+        {% if valid_website or user['twitter'] %}<span class="dot">&middot;</span>{% endif %}
         <a href="https://instagram.com/{{ user['instagram'] }}" target="_blank" rel="noopener">Instagram</a>
         {% endif %}
         {% if user['threads'] %}
-        {% if user['website'] or user['twitter'] or user['instagram'] %}<span class="dot">&middot;</span>{% endif %}
+        {% if valid_website or user['twitter'] or user['instagram'] %}<span class="dot">&middot;</span>{% endif %}
         <a href="https://www.threads.net/@{{ user['threads'] }}" target="_blank" rel="noopener">Threads</a>
         {% endif %}
         {% if user['letterbird'] %}
-        {% if user['website'] or user['twitter'] or user['instagram'] or user['threads'] %}<span class="dot">&middot;</span>{% endif %}
+        {% if valid_website or user['twitter'] or user['instagram'] or user['threads'] %}<span class="dot">&middot;</span>{% endif %}
         <a href="https://letterbird.co/{{ user['letterbird'] }}" target="_blank" rel="noopener">Letterbird</a>
         {% endif %}
     </div>

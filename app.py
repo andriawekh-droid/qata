@@ -107,6 +107,8 @@ app.config.from_mapping(
 if SUBDOMAIN_ENABLED and '.' in BASE_DOMAIN:
     app.config['SESSION_COOKIE_DOMAIN'] = '.' + BASE_DOMAIN
     app.config['REMEMBER_COOKIE_DOMAIN'] = '.' + BASE_DOMAIN
+    app.config['SESSION_COOKIE_SECURE'] = True
+    app.config['REMEMBER_COOKIE_SECURE'] = True
 
 @app.before_request
 def set_request_context():
