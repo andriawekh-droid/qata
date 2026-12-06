@@ -51,6 +51,18 @@
             <input type="text" id="website_url" name="website_url" tabindex="-1" autocomplete="off">
         </div>
 
+        <div class="form-group form-check">
+            <label class="form-check-label" for="agree_terms">
+                <input type="checkbox" id="agree_terms" name="agree_terms" value="1" required {% if agree_terms %}checked{% endif %}>
+                <span>
+                    {{ t('auth.agree_prefix') }}
+                    {% if terms_url %}<a href="{{ terms_url }}" target="_blank" rel="noopener noreferrer">{{ t('auth.agree_terms_label') }}</a>{% else %}{{ t('auth.agree_terms_label') }}{% endif %}
+                    {{ t('auth.agree_and') }}
+                    {% if privacy_url %}<a href="{{ privacy_url }}" target="_blank" rel="noopener noreferrer">{{ t('auth.agree_privacy_label') }}</a>{% else %}{{ t('auth.agree_privacy_label') }}{% endif %}.
+                </span>
+            </label>
+        </div>
+
         <button type="submit" class="btn">{{ t('auth.register_btn') }}</button>
     </form>
     <p class="auth-link">{{ t('auth.has_account') }} <a href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a></p>

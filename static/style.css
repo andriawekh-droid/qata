@@ -902,6 +902,43 @@ article.post-full h1,
     border-color: var(--accent);
 }
 
+.form-group.form-check {
+    margin-bottom: 1.25rem;
+}
+
+.form-group.form-check .form-check-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin-bottom: 0;
+    font-size: 0.9rem;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--ink-soft);
+    cursor: pointer;
+}
+
+.form-group.form-check input[type="checkbox"] {
+    width: auto;
+    padding: 0;
+    margin: 0.2rem 0 0 0;
+    min-width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.form-group.form-check a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.form-group.form-check a:hover {
+    color: var(--accent);
+}
+
 .alert {
     padding: 0.8rem 1.1rem;
     margin-bottom: 1.5rem;

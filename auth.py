@@ -155,16 +155,33 @@ def _buat_tantangan():
     session['reg_ts'] = time.time()
     return f'{a} + {b}'
 
+def _get_legal_urls(db):
+    rows = db.execute(
+        "SELECT key, value FROM site_settings WHERE key IN ('footer_terms_url', 'footer_privacy_url')"
+    ).fetchall()
+    urls = {row['key']: (row['value'] or '').strip() for row in rows}
+
+    def _safe_url(val):
+        if val and val.startswith(('http://', 'https://', '/')) and not val.startswith('//'):
+            return val
+        return ''
+
+    return _safe_url(urls.get('footer_terms_url', '')), _safe_url(urls.get('footer_privacy_url', ''))
+
 def _render_register(mode, form=None, tantangan=None):
     form = form or {}
     if mode == MODE_OPEN and tantangan is None:
         tantangan = _buat_tantangan()
+    terms_url, privacy_url = _get_legal_urls(get_db())
     return render_template(
         'auth/daftar.html',
         mode=mode,
         tantangan=tantangan,
         username=form.get('username', ''),
         email=form.get('email', ''),
+        agree_terms=(form.get('agree_terms') == '1'),
+        terms_url=terms_url,
+        privacy_url=privacy_url,
     )
 
 @auth_bp.route('/daftar', methods=['GET', 'POST'])
@@ -203,6 +220,7 @@ def register():
     email = request.form.get('email', '').strip().lower()
     password = request.form.get('password', '')
     invite_code = request.form.get('invite_code', '').strip()
+    agree_terms = request.form.get('agree_terms') == '1'
     error = None
 
     expected = session.pop('reg_answer', None)
@@ -227,6 +245,8 @@ def register():
     if error is None:
         if not username or not email or not password:
             error = t('auth.err_required_all')
+        elif not agree_terms:
+            error = t('auth.err_agree_terms')
         elif not USERNAME_RE.match(username):
             error = t('auth.err_username_format')
         elif username in USERNAME_RESERVED:
