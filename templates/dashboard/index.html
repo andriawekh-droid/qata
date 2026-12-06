@@ -96,8 +96,10 @@
             <a href="{{ url_for('dashboard.change_password') }}">{{ t('dash.menu_password') }}</a>
             <span class="menu-divider">&middot;</span>
             <a href="{{ url_for('dashboard.pages') }}">{{ t('dash.menu_pages') }}</a>
+            {% if registration_mode == 'invite_only' %}
             <span class="menu-divider">&middot;</span>
             <a href="{{ url_for('dashboard.invite_codes') }}">{{ t('dash.menu_invites') }}</a>
+            {% endif %}
             <span class="menu-divider">&middot;</span>
             <a href="{{ url_for('dashboard.donasi') }}">{{ t('dash.menu_premium') }}</a>
         </div>

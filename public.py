@@ -76,27 +76,27 @@ def _check_subdomain_redirect(user, subpath=''):
 def index():
     db = get_db()
 
-    # 3 tulisan terbaru dari semua user
+    # 3 tulisan terbaru dari semua user (kecuali akun dokumentasi 'docs')
     recent_posts = db.execute(
         '''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
            COUNT(DISTINCT l.id) as like_count
            FROM posts p
            JOIN users u ON p.user_id = u.id
            LEFT JOIN likes l ON p.id = l.post_id
-           WHERE p.status = 'published' AND u.is_active = 1
+           WHERE p.status = 'published' AND u.is_active = 1 AND u.username != 'docs'
            GROUP BY p.id
            ORDER BY p.created_at DESC
            LIMIT 3'''
     ).fetchall()
 
-    # 3 tulisan populer dari semua user
+    # 3 tulisan populer dari semua user (kecuali akun dokumentasi 'docs')
     popular_posts = db.execute(
         '''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
            COUNT(DISTINCT l.id) as like_count
            FROM posts p
            JOIN users u ON p.user_id = u.id
            LEFT JOIN likes l ON p.id = l.post_id
-           WHERE p.status = 'published' AND u.is_active = 1
+           WHERE p.status = 'published' AND u.is_active = 1 AND u.username != 'docs'
            GROUP BY p.id
            ORDER BY like_count DESC, p.created_at DESC
            LIMIT 3'''
@@ -120,10 +120,23 @@ def index():
     }
     meta_description = extract_excerpt(raw_desc, max_len=155) or t('landing.meta_default')
 
+    footer_link_specs = (
+        ('footer_terms_url', t('footer.terms')),
+        ('footer_privacy_url', t('footer.privacy')),
+        ('footer_docs_url', t('footer.docs')),
+        ('footer_roadmap_url', t('footer.roadmap')),
+    )
+    footer_links = []
+    for key, label in footer_link_specs:
+        url_val = get_site_setting(db, key).strip()
+        if url_val and (url_val.startswith(('http://', 'https://', '/')) and not url_val.startswith('//')):
+            footer_links.append({'url': url_val, 'label': label})
+
     return render_template('public/index.html',
                            recent_posts=recent_posts,
                            popular_posts=popular_posts,
                            settings=settings,
+                           footer_links=footer_links,
                            meta_description=meta_description)
 
 @public_bp.route('/jelajahi')
@@ -144,7 +157,7 @@ def explore():
         FROM posts p
         JOIN users u ON p.user_id = u.id
         LEFT JOIN likes l ON p.id = l.post_id
-        WHERE p.status = 'published' AND u.is_active = 1
+        WHERE p.status = 'published' AND u.is_active = 1 AND u.username != 'docs'
         GROUP BY p.id
     '''
 
@@ -218,7 +231,7 @@ def random_post():
         '''SELECT p.slug, u.username
            FROM posts p
            JOIN users u ON p.user_id = u.id
-           WHERE p.status = 'published' AND u.is_active = 1
+           WHERE p.status = 'published' AND u.is_active = 1 AND u.username != 'docs'
            ORDER BY RANDOM()
            LIMIT 1'''
     ).fetchone()

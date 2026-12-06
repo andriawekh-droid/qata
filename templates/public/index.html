@@ -109,3 +109,14 @@
     <a href="{{ url_for('public.explore') }}" class="btn btn-secondary">{{ t('landing.explore_more') }}</a>
 </div>
 {% endblock %}
+
+{% block footer_extra %}
+{% if footer_links %}
+<nav class="footer-links-row" aria-label="Footer">
+    {% for link in footer_links %}
+    {% if not loop.first %}<span class="dot">&middot;</span>{% endif %}
+    <a href="{{ link.url }}">{{ link.label }}</a>
+    {% endfor %}
+</nav>
+{% endif %}
+{% endblock %}

@@ -64,6 +64,33 @@
                value="{{ settings.get('landing_cta_en', '') }}">
     </div>
 
+    <h2 class="mt-md mb-md">{{ t('admin_landing.section_footer') }}</h2>
+    <p class="sistem-backup-note mb-md">{{ t('admin_landing.footer_hint') }}</p>
+    <div class="form-group">
+        <label for="footer_terms_url">{{ t('admin_landing.footer_terms') }}</label>
+        <input type="text" id="footer_terms_url" name="footer_terms_url"
+               value="{{ settings.get('footer_terms_url', '') }}"
+               placeholder="https://docs.qata.blog/ketentuan">
+    </div>
+    <div class="form-group">
+        <label for="footer_privacy_url">{{ t('admin_landing.footer_privacy') }}</label>
+        <input type="text" id="footer_privacy_url" name="footer_privacy_url"
+               value="{{ settings.get('footer_privacy_url', '') }}"
+               placeholder="https://docs.qata.blog/privasi">
+    </div>
+    <div class="form-group">
+        <label for="footer_docs_url">{{ t('admin_landing.footer_docs') }}</label>
+        <input type="text" id="footer_docs_url" name="footer_docs_url"
+               value="{{ settings.get('footer_docs_url', '') }}"
+               placeholder="https://docs.qata.blog">
+    </div>
+    <div class="form-group">
+        <label for="footer_roadmap_url">{{ t('admin_landing.footer_roadmap') }}</label>
+        <input type="text" id="footer_roadmap_url" name="footer_roadmap_url"
+               value="{{ settings.get('footer_roadmap_url', '') }}"
+               placeholder="https://docs.qata.blog/roadmap">
+    </div>
+
     <div class="editor-actions">
         <a href="{{ url_for('dashboard.admin_index') }}" class="btn btn-secondary">{{ t('profile.back') }}</a>
         <button type="submit" class="btn">{{ t('profile.save') }}</button>

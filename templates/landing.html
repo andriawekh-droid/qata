@@ -7,7 +7,7 @@
     {% block meta %}{% endblock %}
     {% block head %}{% endblock %}
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=23">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=27">
 </head>
 <body>
     <main class="container">
@@ -21,20 +21,23 @@
         {% block content %}{% endblock %}
 
         <footer class="footer">
-            <span class="footer-left">Qata &mdash; &copy; 2026. {{ t('footer.landing_made_by') }} <a href="{{ blog_url('awekh', is_premium=True) }}">awekh</a> {{ t('footer.landing_suffix') }}</span>
-            <div class="footer-right">
-                <span class="lang-switcher" aria-label="{{ t('lang.label') }}">
-                    <a href="{{ switch_lang_url('id') }}" class="lang-link {% if current_lang == 'id' %}active{% endif %}">ID</a>
-                    <span class="lang-sep">/</span>
-                    <a href="{{ switch_lang_url('en') }}" class="lang-link {% if current_lang == 'en' %}active{% endif %}">EN</a>
-                </span>
-                <span class="dot">&middot;</span>
-                <a href="{{ main_url('public.explore') }}">{{ t('nav.explore') }}</a>
-                {% if current_user.is_authenticated %}
-                <span class="dot">&middot;</span>
-                <a href="{{ main_url('dashboard.index') }}">{{ t('nav.dashboard') }}</a>
-                {% endif %}
+            <div class="footer-row">
+                <span class="footer-left">Qata &mdash; &copy; 2026. {{ t('footer.landing_made_by') }} <a href="{{ blog_url('awekh', is_premium=True) }}">awekh</a> {{ t('footer.landing_suffix') }}</span>
+                <div class="footer-right">
+                    <span class="lang-switcher" aria-label="{{ t('lang.label') }}">
+                        <a href="{{ switch_lang_url('id') }}" class="lang-link {% if current_lang == 'id' %}active{% endif %}">ID</a>
+                        <span class="lang-sep">/</span>
+                        <a href="{{ switch_lang_url('en') }}" class="lang-link {% if current_lang == 'en' %}active{% endif %}">EN</a>
+                    </span>
+                    <span class="dot">&middot;</span>
+                    <a href="{{ main_url('public.explore') }}">{{ t('nav.explore') }}</a>
+                    {% if current_user.is_authenticated %}
+                    <span class="dot">&middot;</span>
+                    <a href="{{ main_url('dashboard.index') }}">{{ t('nav.dashboard') }}</a>
+                    {% endif %}
+                </div>
             </div>
+            {% block footer_extra %}{% endblock %}
         </footer>
     </main>
 </body>

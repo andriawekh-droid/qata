@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t('preview.empty_title') }}{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <h1>{{ t('preview.empty_heading') }}</h1>
+    {% if title %}
+    <p class="empty-state"><strong>{{ title }}</strong></p>
+    {% endif %}
+    <p>{{ t('preview.empty_desc') }}</p>
+    <div class="editor-actions">
+        <button type="button" class="btn btn-close-preview">{{ t('post.close_preview') }}</button>
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">{{ t('preview.back_dashboard') }}</a>
+    </div>
+</div>
+
+<script nonce="{{ csp_nonce }}">
+document.querySelectorAll('.btn-close-preview').forEach(function(btn) {
+    btn.addEventListener('click', function() { window.close(); });
+});
+</script>
+{% endblock %}

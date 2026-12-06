@@ -6,6 +6,7 @@ import secrets
 import sqlite3
 import tempfile
 import zipfile
+from datetime import datetime
 from urllib.parse import urlsplit
 import bcrypt
 import mistune
@@ -56,6 +57,7 @@ def inject_dashboard_context():
             'can_upload_image': False,
             'is_premium_user': False,
             'pending_payments_count': 0,
+            'registration_mode': 'open',
         }
     db = get_db()
     can_upload = user_can_upload_image(db, current_user)
@@ -68,6 +70,7 @@ def inject_dashboard_context():
         'can_upload_image': can_upload,
         'is_premium_user': is_prem,
         'pending_payments_count': pending_count,
+        'registration_mode': get_registration_mode(db),
     }
 
 def generate_slug(title):
@@ -225,9 +228,13 @@ def edit_post(post_id):
 @dashboard_bp.route('/tulisan/preview', methods=['POST'])
 @login_required
 def preview_post():
-    title = request.form.get('title', '').strip() or t('editor.untitled')
+    raw_title = request.form.get('title', '').strip()
     content = request.form.get('content', '')
-    content_html = render_markdown(content) if content.strip() else f'<p><em>{t("editor.empty_preview")}</em></p>'
+    if not content.strip():
+        return render_template('dashboard/preview_empty.html', title=raw_title), 400
+
+    title = raw_title or t('editor.untitled')
+    content_html = render_markdown(content)
     reading_time = hitung_waktu_baca(content)
 
     db = get_db()
@@ -239,10 +246,11 @@ def preview_post():
 
     dummy_post = {
         'id': 0,
+        'slug': 'preview',
         'title': title,
         'content_html': content_html,
         'reading_time': reading_time,
-        'created_at': dt.now().strftime('%Y-%m-%d %H:%M:%S'),
+        'created_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
         'like_count': 0
     }
 
@@ -252,6 +260,8 @@ def preview_post():
         post=dummy_post,
         sudah_like=False,
         custom_pages=custom_pages,
+        other_posts=[],
+        meta_description='',
         page_theme=resolve_theme(user['theme_preference']),
         is_preview=True
     )
@@ -814,6 +824,26 @@ def admin_landing():
     db = get_db()
 
     if request.method == 'POST':
+        footer_fields = (
+            'footer_terms_url',
+            'footer_privacy_url',
+            'footer_docs_url',
+            'footer_roadmap_url',
+        )
+        footer_values = []
+        for fkey in footer_fields:
+            fval = request.form.get(fkey, '').strip()
+            if fval:
+                if fval.startswith('//'):
+                    flash(t('admin_landing.err_footer_url'), 'error')
+                    return redirect(url_for('dashboard.admin_landing'))
+                if not fval.startswith('/'):
+                    parsed_f = urlsplit(fval)
+                    if parsed_f.scheme.lower() not in ('http', 'https') or not parsed_f.netloc:
+                        flash(t('admin_landing.err_footer_url'), 'error')
+                        return redirect(url_for('dashboard.admin_landing'))
+            footer_values.append((fkey, fval))
+
         settings = [
             ('landing_brand_sub', request.form.get('landing_brand_sub', '').strip()),
             ('landing_title', request.form.get('landing_title', '').strip()),
@@ -825,7 +855,7 @@ def admin_landing():
             ('landing_desc_en', request.form.get('landing_desc_en', '').strip()),
             ('landing_features_en', request.form.get('landing_features_en', '').strip()),
             ('landing_cta_en', request.form.get('landing_cta_en', '').strip()),
-        ]
+        ] + footer_values
 
         for key, value in settings:
             db.execute(
