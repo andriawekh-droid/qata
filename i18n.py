@@ -626,6 +626,10 @@ TRANSLATIONS = {
         'sys.backup_history_col_action': 'Aksi',
         'sys.backup_history_download': 'Unduh',
         'sys.backup_history_empty': 'Belum ada riwayat backup otomatis yang terbaca di server.',
+        'sys.tab_stats': 'Statistik Qata',
+        'sys.tab_server': 'Statistik Server',
+        'sys.tab_backup': 'Backup',
+        'sys.backup_history_select': 'Pilih versi backup:',
     },
     'en': {
         # General & Nav
@@ -1135,5 +1139,9 @@ TRANSLATIONS = {
         'sys.backup_history_col_action': 'Action',
         'sys.backup_history_download': 'Download',
         'sys.backup_history_empty': 'No automatic backup history found on server.',
+        'sys.tab_stats': 'Qata Statistics',
+        'sys.tab_server': 'Server Statistics',
+        'sys.tab_backup': 'Backup',
+        'sys.backup_history_select': 'Choose backup version:',
     },
 }

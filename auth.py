@@ -6,7 +6,7 @@ import time
 
 import bcrypt
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
-from flask_login import login_user, logout_user, login_required, UserMixin
+from flask_login import login_user, logout_user, login_required, current_user, UserMixin
 from database import get_db, ensure_user_default_pages
 from i18n import t
 
@@ -169,6 +169,9 @@ def _render_register(mode, form=None, tantangan=None):
 
 @auth_bp.route('/daftar', methods=['GET', 'POST'])
 def register():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard.index'))
+
     db = get_db()
     mode = get_registration_mode(db)
 
@@ -276,6 +279,9 @@ def register():
 
 @auth_bp.route('/masuk', methods=['GET', 'POST'])
 def login():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard.index'))
+
     if request.method == 'POST':
         username = request.form.get('username', '').strip().lower()
         password = request.form.get('password', '')

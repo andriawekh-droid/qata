@@ -1062,11 +1062,14 @@ def backup_full():
     resp.call_on_close(lambda: _safe_remove(tmp_zip_path))
     return _apply_no_store_headers(resp)
 
+@dashboard_bp.route('/sistem/backup/riwayat', methods=['POST'])
 @dashboard_bp.route('/sistem/backup/riwayat/<filename>', methods=['POST'])
 @login_required
-def download_backup_history(filename):
+def download_backup_history(filename=None):
     if not current_user.is_admin:
         abort(403)
+    if filename is None:
+        filename = request.form.get('filename', '').strip()
     if not BACKUP_HISTORY_RE.match(filename):
         abort(400)
 

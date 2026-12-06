@@ -8,128 +8,127 @@
     <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">{{ t('profile.back') }}</a>
 </div>
 
-<section class="sistem-section">
-    <h2>{{ t('sys.stats_heading') }}</h2>
-    <div class="sistem-grid">
-        <div class="sistem-card">
-            <span class="sistem-label">{{ t('sys.users') }}</span>
-            <span class="sistem-value">{{ stats.total_users }}</span>
-        </div>
-        <div class="sistem-card">
-            <span class="sistem-label">{{ t('sys.published_posts') }}</span>
-            <span class="sistem-value">{{ stats.total_posts }}</span>
-        </div>
-        <div class="sistem-card">
-            <span class="sistem-label">{{ t('sys.drafts') }}</span>
-            <span class="sistem-value">{{ stats.total_drafts }}</span>
-        </div>
-        <div class="sistem-card">
-            <span class="sistem-label">{{ t('sys.total_views') }}</span>
-            <span class="sistem-value">{{ stats.total_views }}</span>
-        </div>
-        <div class="sistem-card">
-            <span class="sistem-label">{{ t('sys.total_likes') }}</span>
-            <span class="sistem-value">{{ stats.total_likes }}</span>
-        </div>
-    </div>
-</section>
+<div class="sistem-tabs" role="tablist">
+    <button type="button" class="sistem-tab active" role="tab" aria-selected="true" aria-controls="panel-qata" data-tab="qata">{{ t('sys.tab_stats') }}</button>
+    <button type="button" class="sistem-tab" role="tab" aria-selected="false" aria-controls="panel-server" data-tab="server">{{ t('sys.tab_server') }}</button>
+    <button type="button" class="sistem-tab" role="tab" aria-selected="false" aria-controls="panel-backup" data-tab="backup">{{ t('sys.tab_backup') }}</button>
+</div>
 
-<section class="sistem-section">
-    <h2>{{ t('sys.vps_heading') }}</h2>
-    <div class="sistem-grid">
-        <div class="sistem-card">
-            <span class="sistem-label">CPU</span>
-            <span class="sistem-value">{{ stats.cpu }}%</span>
-            <div class="sistem-bar">
-                <div class="sistem-bar-fill" data-width="{{ stats.cpu }}"></div>
+<div id="panel-qata" class="sistem-panel" role="tabpanel" data-panel="qata">
+    <section class="sistem-section">
+        <h2>{{ t('sys.stats_heading') }}</h2>
+        <div class="sistem-grid">
+            <div class="sistem-card">
+                <span class="sistem-label">{{ t('sys.users') }}</span>
+                <span class="sistem-value">{{ stats.total_users }}</span>
+            </div>
+            <div class="sistem-card">
+                <span class="sistem-label">{{ t('sys.published_posts') }}</span>
+                <span class="sistem-value">{{ stats.total_posts }}</span>
+            </div>
+            <div class="sistem-card">
+                <span class="sistem-label">{{ t('sys.drafts') }}</span>
+                <span class="sistem-value">{{ stats.total_drafts }}</span>
+            </div>
+            <div class="sistem-card">
+                <span class="sistem-label">{{ t('sys.total_views') }}</span>
+                <span class="sistem-value">{{ stats.total_views }}</span>
+            </div>
+            <div class="sistem-card">
+                <span class="sistem-label">{{ t('sys.total_likes') }}</span>
+                <span class="sistem-value">{{ stats.total_likes }}</span>
             </div>
         </div>
-        <div class="sistem-card">
-            <span class="sistem-label">RAM</span>
-            <span class="sistem-value">{{ stats.ram_percent }}%</span>
-            <div class="sistem-bar">
-                <div class="sistem-bar-fill {% if stats.ram_percent > 80 %}sistem-bar-warn{% endif %}" data-width="{{ stats.ram_percent }}"></div>
-            </div>
-            <span class="sistem-sub">{{ stats.ram_used }} MB / {{ stats.ram_total }} MB</span>
-        </div>
-        <div class="sistem-card">
-            <span class="sistem-label">Disk</span>
-            <span class="sistem-value">{{ stats.disk_percent }}%</span>
-            <div class="sistem-bar">
-                <div class="sistem-bar-fill {% if stats.disk_percent > 80 %}sistem-bar-warn{% endif %}" data-width="{{ stats.disk_percent }}"></div>
-            </div>
-            <span class="sistem-sub">{{ stats.disk_used }} GB / {{ stats.disk_total }} GB</span>
-        </div>
-        <div class="sistem-card">
-            <span class="sistem-label">Swap</span>
-            <span class="sistem-value">{{ stats.swap_percent }}%</span>
-            <div class="sistem-bar">
-                <div class="sistem-bar-fill" data-width="{{ stats.swap_percent }}"></div>
-            </div>
-            <span class="sistem-sub">{{ stats.swap_used }} MB / {{ stats.swap_total }} MB</span>
-        </div>
-    </div>
-</section>
+    </section>
+</div>
 
-<section class="sistem-section">
-    <h2>{{ t('sys.uptime') }}</h2>
-    <p class="sistem-uptime">{{ stats.uptime }}</p>
-</section>
-
-<section class="sistem-section">
-    <h2>{{ t('sys.backup_heading') }}</h2>
-    <div class="sistem-grid">
-        <div class="sistem-card">
-            <span class="sistem-label">{{ t('sys.backup_db_size') }}</span>
-            <span class="sistem-value">{{ stats.db_size }}</span>
+<div id="panel-server" class="sistem-panel" role="tabpanel" data-panel="server" hidden>
+    <section class="sistem-section">
+        <h2>{{ t('sys.vps_heading') }}</h2>
+        <div class="sistem-grid">
+            <div class="sistem-card">
+                <span class="sistem-label">CPU</span>
+                <span class="sistem-value">{{ stats.cpu }}%</span>
+                <div class="sistem-bar">
+                    <div class="sistem-bar-fill" data-width="{{ stats.cpu }}"></div>
+                </div>
+            </div>
+            <div class="sistem-card">
+                <span class="sistem-label">RAM</span>
+                <span class="sistem-value">{{ stats.ram_percent }}%</span>
+                <div class="sistem-bar">
+                    <div class="sistem-bar-fill {% if stats.ram_percent > 80 %}sistem-bar-warn{% endif %}" data-width="{{ stats.ram_percent }}"></div>
+                </div>
+                <span class="sistem-sub">{{ stats.ram_used }} MB / {{ stats.ram_total }} MB</span>
+            </div>
+            <div class="sistem-card">
+                <span class="sistem-label">Disk</span>
+                <span class="sistem-value">{{ stats.disk_percent }}%</span>
+                <div class="sistem-bar">
+                    <div class="sistem-bar-fill {% if stats.disk_percent > 80 %}sistem-bar-warn{% endif %}" data-width="{{ stats.disk_percent }}"></div>
+                </div>
+                <span class="sistem-sub">{{ stats.disk_used }} GB / {{ stats.disk_total }} GB</span>
+            </div>
+            <div class="sistem-card">
+                <span class="sistem-label">Swap</span>
+                <span class="sistem-value">{{ stats.swap_percent }}%</span>
+                <div class="sistem-bar">
+                    <div class="sistem-bar-fill" data-width="{{ stats.swap_percent }}"></div>
+                </div>
+                <span class="sistem-sub">{{ stats.swap_used }} MB / {{ stats.swap_total }} MB</span>
+            </div>
         </div>
-        <div class="sistem-card">
-            <span class="sistem-label">{{ t('sys.backup_media_size') }}</span>
-            <span class="sistem-value">{{ stats.media_size }}</span>
-        </div>
-    </div>
-    <div class="sistem-backup-actions">
-        <form method="POST" action="{{ url_for('dashboard.backup_database') }}">
-            <button type="submit" class="btn">{{ t('sys.backup_btn_db') }}</button>
-        </form>
-        <form method="POST" action="{{ url_for('dashboard.backup_full') }}">
-            <button type="submit" class="btn btn-secondary">{{ t('sys.backup_btn_full') }}</button>
-        </form>
-    </div>
-    <p class="sistem-backup-note">{{ t('sys.backup_note') }}</p>
+    </section>
 
-    <div class="sistem-backup-history">
-        <h3>{{ t('sys.backup_history_heading') }}</h3>
-        {% if backup_history %}
-        <table class="post-table">
-            <thead>
-                <tr>
-                    <th>{{ t('sys.backup_history_col_file') }}</th>
-                    <th>{{ t('sys.backup_history_col_date') }}</th>
-                    <th>{{ t('sys.backup_history_col_size') }}</th>
-                    <th>{{ t('sys.backup_history_col_action') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in backup_history %}
-                <tr>
-                    <td><code>{{ item.name }}</code></td>
-                    <td>{{ item.mtime }}</td>
-                    <td>{{ item.size }}</td>
-                    <td>
-                        <form method="POST" action="{{ url_for('dashboard.download_backup_history', filename=item.name) }}">
-                            <button type="submit" class="btn-link">{{ t('sys.backup_history_download') }}</button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% else %}
-        <p class="sistem-backup-note">{{ t('sys.backup_history_empty') }}</p>
-        {% endif %}
-    </div>
-</section>
+    <section class="sistem-section">
+        <h2>{{ t('sys.uptime') }}</h2>
+        <p class="sistem-uptime">{{ stats.uptime }}</p>
+    </section>
+</div>
+
+<div id="panel-backup" class="sistem-panel" role="tabpanel" data-panel="backup" hidden>
+    <section class="sistem-section">
+        <h2>{{ t('sys.backup_heading') }}</h2>
+        <div class="sistem-grid">
+            <div class="sistem-card">
+                <span class="sistem-label">{{ t('sys.backup_db_size') }}</span>
+                <span class="sistem-value">{{ stats.db_size }}</span>
+            </div>
+            <div class="sistem-card">
+                <span class="sistem-label">{{ t('sys.backup_media_size') }}</span>
+                <span class="sistem-value">{{ stats.media_size }}</span>
+            </div>
+        </div>
+        <div class="sistem-backup-actions">
+            <form method="POST" action="{{ url_for('dashboard.backup_database') }}">
+                <button type="submit" class="btn">{{ t('sys.backup_btn_db') }}</button>
+            </form>
+            <form method="POST" action="{{ url_for('dashboard.backup_full') }}">
+                <button type="submit" class="btn btn-secondary">{{ t('sys.backup_btn_full') }}</button>
+            </form>
+        </div>
+        <p class="sistem-backup-note">{{ t('sys.backup_note') }}</p>
+
+        <div class="sistem-backup-history">
+            <h3>{{ t('sys.backup_history_heading') }}</h3>
+            {% if backup_history %}
+            <form method="POST" action="{{ url_for('dashboard.download_backup_history') }}" class="sistem-backup-select-form">
+                <label for="backupHistorySelect" class="sistem-backup-label">{{ t('sys.backup_history_select') }}</label>
+                <div class="sistem-backup-select-row">
+                    <select name="filename" id="backupHistorySelect" class="sistem-backup-select">
+                        {% for item in backup_history %}
+                        <option value="{{ item.name }}">{{ item.name }} &mdash; {{ item.mtime }} ({{ item.size }})</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-secondary">{{ t('sys.backup_history_download') }}</button>
+                </div>
+            </form>
+            {% else %}
+            <p class="sistem-backup-note">{{ t('sys.backup_history_empty') }}</p>
+            {% endif %}
+        </div>
+    </section>
+</div>
 
 <section class="dashboard-nav">
     <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">{{ t('pages.back_dash') }}</a>
@@ -140,5 +139,36 @@
 document.querySelectorAll('.sistem-bar-fill[data-width]').forEach(function(el) {
     el.style.width = el.getAttribute('data-width') + '%';
 });
+
+(function() {
+    var tabs = document.querySelectorAll('.sistem-tab[data-tab]');
+    var panels = document.querySelectorAll('.sistem-panel[data-panel]');
+    function activateTab(name, updateHash) {
+        var found = false;
+        tabs.forEach(function(btn) {
+            var match = btn.getAttribute('data-tab') === name;
+            if (match) found = true;
+            btn.classList.toggle('active', match);
+            btn.setAttribute('aria-selected', match ? 'true' : 'false');
+        });
+        if (!found) return;
+        panels.forEach(function(panel) {
+            var match = panel.getAttribute('data-panel') === name;
+            panel.hidden = !match;
+        });
+        if (updateHash && window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', '#' + name);
+        }
+    }
+    tabs.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            activateTab(btn.getAttribute('data-tab'), true);
+        });
+    });
+    var initial = (window.location.hash || '').replace('#', '');
+    if (initial === 'qata' || initial === 'server' || initial === 'backup') {
+        activateTab(initial, false);
+    }
+})();
 </script>
 {% endblock %}

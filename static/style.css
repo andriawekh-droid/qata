@@ -1219,6 +1219,64 @@ td.post-actions { display: table-cell; white-space: nowrap; }
     font-size: 1rem;
     margin-bottom: 0.75rem;
 }
+.sistem-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.75rem;
+}
+.sistem-tab {
+    padding: 0.45rem 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--paper-raised);
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.sistem-tab:hover {
+    color: var(--ink);
+    border-color: var(--ink-soft);
+}
+.sistem-tab.active {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+}
+.sistem-panel[hidden] {
+    display: none;
+}
+.sistem-backup-select-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.sistem-backup-label {
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+}
+.sistem-backup-select-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+}
+.sistem-backup-select {
+    flex: 1;
+    min-width: 240px;
+    max-width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--paper-raised);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9rem;
+}
 
 /* Pagination Dashboard */
 .pagination {
