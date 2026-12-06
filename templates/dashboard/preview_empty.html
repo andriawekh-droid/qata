@@ -4,11 +4,11 @@
 
 {% block content %}
 <div class="auth-container">
-    <h1>{{ t('preview.empty_heading') }}</h1>
+    <h1>{{ heading or t('preview.empty_heading') }}</h1>
     {% if title %}
     <p class="empty-state"><strong>{{ title }}</strong></p>
     {% endif %}
-    <p>{{ t('preview.empty_desc') }}</p>
+    <p>{{ desc or t('preview.empty_desc') }}</p>
     <div class="editor-actions">
         <button type="button" class="btn btn-close-preview">{{ t('post.close_preview') }}</button>
         <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">{{ t('preview.back_dashboard') }}</a>

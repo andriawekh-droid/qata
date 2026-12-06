@@ -86,6 +86,9 @@ def render_markdown(content):
     )
     return markdown(content)
 
+def _html_has_image(html):
+    return bool(html and re.search(r'<img\b', html, re.IGNORECASE))
+
 def hitung_waktu_baca(content):
     jumlah_kata = len(content.split())
     menit = max(1, round(jumlah_kata / 200))
@@ -148,31 +151,34 @@ def new_post():
 
         if error is None:
             db = get_db()
-            slug = generate_slug(title)
-
-            existing = db.execute(
-                'SELECT id FROM posts WHERE user_id = ? AND slug = ?',
-                (current_user.id, slug)
-            ).fetchone()
-            if existing:
-                slug = slug + '-' + str(int(__import__('time').time()))
-
             content_html = render_markdown(content)
-            reading_time = hitung_waktu_baca(content)
-            cursor = db.execute(
-                '''INSERT INTO posts (user_id, title, slug, content, content_html, reading_time, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?)''',
-                (current_user.id, title, slug, content, content_html, reading_time, status)
-            )
-            new_post_id = cursor.lastrowid
-            db.commit()
-            update_sitemap()
-            if status == 'draft':
-                flash(t('editor.msg_draft_saved'), 'sukses')
-                return redirect(url_for('dashboard.edit_post', post_id=new_post_id))
+            if not user_can_upload_image(db, current_user) and _html_has_image(content_html):
+                error = t('editor.err_image_premium')
             else:
-                flash(t('editor.msg_published'), 'sukses')
-                return redirect(url_for('dashboard.index'))
+                slug = generate_slug(title)
+
+                existing = db.execute(
+                    'SELECT id FROM posts WHERE user_id = ? AND slug = ?',
+                    (current_user.id, slug)
+                ).fetchone()
+                if existing:
+                    slug = slug + '-' + str(int(__import__('time').time()))
+
+                reading_time = hitung_waktu_baca(content)
+                cursor = db.execute(
+                    '''INSERT INTO posts (user_id, title, slug, content, content_html, reading_time, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)''',
+                    (current_user.id, title, slug, content, content_html, reading_time, status)
+                )
+                new_post_id = cursor.lastrowid
+                db.commit()
+                update_sitemap()
+                if status == 'draft':
+                    flash(t('editor.msg_draft_saved'), 'sukses')
+                    return redirect(url_for('dashboard.edit_post', post_id=new_post_id))
+                else:
+                    flash(t('editor.msg_published'), 'sukses')
+                    return redirect(url_for('dashboard.index'))
 
         flash(error, 'error')
 
@@ -204,22 +210,25 @@ def edit_post(post_id):
 
         if error is None:
             content_html = render_markdown(content)
-            reading_time = hitung_waktu_baca(content)
-            db.execute(
-                '''UPDATE posts
-                   SET title = ?, content = ?, content_html = ?, reading_time = ?, status = ?,
-                       updated_at = CURRENT_TIMESTAMP
-                   WHERE id = ? AND user_id = ?''',
-                (title, content, content_html, reading_time, status, post_id, current_user.id)
-            )
-            db.commit()
-            update_sitemap()
-            if status == 'draft':
-                flash(t('editor.msg_draft_saved'), 'sukses')
-                return redirect(url_for('dashboard.edit_post', post_id=post_id))
+            if not user_can_upload_image(db, current_user) and _html_has_image(content_html):
+                error = t('editor.err_image_premium')
             else:
-                flash(t('editor.msg_updated'), 'sukses')
-                return redirect(url_for('dashboard.index'))
+                reading_time = hitung_waktu_baca(content)
+                db.execute(
+                    '''UPDATE posts
+                       SET title = ?, content = ?, content_html = ?, reading_time = ?, status = ?,
+                           updated_at = CURRENT_TIMESTAMP
+                       WHERE id = ? AND user_id = ?''',
+                    (title, content, content_html, reading_time, status, post_id, current_user.id)
+                )
+                db.commit()
+                update_sitemap()
+                if status == 'draft':
+                    flash(t('editor.msg_draft_saved'), 'sukses')
+                    return redirect(url_for('dashboard.edit_post', post_id=post_id))
+                else:
+                    flash(t('editor.msg_updated'), 'sukses')
+                    return redirect(url_for('dashboard.index'))
 
         flash(error, 'error')
 
@@ -238,6 +247,13 @@ def preview_post():
     reading_time = hitung_waktu_baca(content)
 
     db = get_db()
+    if not user_can_upload_image(db, current_user) and _html_has_image(content_html):
+        return render_template(
+            'dashboard/preview_empty.html',
+            title=raw_title,
+            heading=t('editor.err_image_premium_heading'),
+            desc=t('editor.err_image_premium'),
+        ), 403
     user = db.execute('SELECT * FROM users WHERE id = ?', (current_user.id,)).fetchone()
     custom_pages = db.execute(
         'SELECT * FROM pages WHERE user_id = ? AND type = ?',
@@ -534,17 +550,20 @@ def edit_page(page_id):
 
         if error is None:
             content_html = render_markdown(content) if content else ''
-            db.execute(
-                '''UPDATE pages
-                   SET title = ?, content = ?, content_html = ?,
-                       updated_at = CURRENT_TIMESTAMP
-                   WHERE id = ? AND user_id = ?''',
-                (title, content, content_html, page_id, current_user.id)
-            )
-            db.commit()
-            update_sitemap()
-            flash(t('pages.msg_updated'), 'sukses')
-            return redirect(url_for('dashboard.pages'))
+            if not user_can_upload_image(db, current_user) and _html_has_image(content_html):
+                error = t('editor.err_image_premium')
+            else:
+                db.execute(
+                    '''UPDATE pages
+                       SET title = ?, content = ?, content_html = ?,
+                           updated_at = CURRENT_TIMESTAMP
+                       WHERE id = ? AND user_id = ?''',
+                    (title, content, content_html, page_id, current_user.id)
+                )
+                db.commit()
+                update_sitemap()
+                flash(t('pages.msg_updated'), 'sukses')
+                return redirect(url_for('dashboard.pages'))
 
         flash(error, 'error')
 
@@ -574,25 +593,28 @@ def new_page():
             error = t('pages.err_content_empty')
 
         if error is None:
-            slug = generate_slug(title)
-
-            existing = db.execute(
-                'SELECT id FROM pages WHERE user_id = ? AND slug = ?',
-                (current_user.id, slug)
-            ).fetchone()
-            if existing:
-                slug = slug + '-' + str(int(__import__('time').time()))
-
             content_html = render_markdown(content)
-            db.execute(
-                '''INSERT INTO pages (user_id, type, slug, title, content, content_html)
-                   VALUES (?, 'custom', ?, ?, ?, ?)''',
-                (current_user.id, slug, title, content, content_html)
-            )
-            db.commit()
-            update_sitemap()
-            flash(t('pages.msg_created'), 'sukses')
-            return redirect(url_for('dashboard.pages'))
+            if not user_can_upload_image(db, current_user) and _html_has_image(content_html):
+                error = t('editor.err_image_premium')
+            else:
+                slug = generate_slug(title)
+
+                existing = db.execute(
+                    'SELECT id FROM pages WHERE user_id = ? AND slug = ?',
+                    (current_user.id, slug)
+                ).fetchone()
+                if existing:
+                    slug = slug + '-' + str(int(__import__('time').time()))
+
+                db.execute(
+                    '''INSERT INTO pages (user_id, type, slug, title, content, content_html)
+                       VALUES (?, 'custom', ?, ?, ?, ?)''',
+                    (current_user.id, slug, title, content, content_html)
+                )
+                db.commit()
+                update_sitemap()
+                flash(t('pages.msg_created'), 'sukses')
+                return redirect(url_for('dashboard.pages'))
 
         flash(error, 'error')
 
