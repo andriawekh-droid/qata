@@ -1,11 +1,15 @@
 import hashlib
+import json
 import random
 import re
 import sqlite3
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 
 import bcrypt
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
 from flask_login import login_user, logout_user, login_required, current_user, UserMixin
 from database import get_db, ensure_user_default_pages
 from i18n import t
@@ -108,8 +112,68 @@ def get_registration_mode(db):
     mode = row['value'] if row else MODE_INVITE
     return mode if mode in MODE_VALID else MODE_INVITE
 
+def _client_ip():
+    cf_ip = (request.headers.get('CF-Connecting-IP') or '').strip()
+    if cf_ip:
+        return cf_ip
+    return (request.remote_addr or '').strip()
+
 def _ip_hash():
-    return hashlib.sha256((request.remote_addr or '').encode()).hexdigest()
+    return hashlib.sha256(_client_ip().encode()).hexdigest()
+
+TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+
+def _turnstile_enabled():
+    site_key = (current_app.config.get('TURNSTILE_SITE_KEY') or '').strip()
+    secret_key = (current_app.config.get('TURNSTILE_SECRET_KEY') or '').strip()
+    return bool(site_key and secret_key)
+
+def verify_turnstile(token, expected_action):
+    """Verifikasi token Cloudflare Turnstile di sisi server (fail-closed)."""
+    if not _turnstile_enabled():
+        return True
+
+    if not isinstance(token, str) or not token or len(token) > 2048:
+        return False
+
+    secret_key = (current_app.config.get('TURNSTILE_SECRET_KEY') or '').strip()
+    payload = {
+        'secret': secret_key,
+        'response': token,
+    }
+    client_ip = _client_ip()
+    if client_ip:
+        payload['remoteip'] = client_ip
+
+    data = urllib.parse.urlencode(payload).encode('utf-8')
+    req = urllib.request.Request(
+        TURNSTILE_VERIFY_URL,
+        data=data,
+        headers={'Content-Type': 'application/x-www-form-urlencoded'},
+        method='POST',
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            if resp.status != 200:
+                return False
+            result = json.loads(resp.read().decode('utf-8'))
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+        return False
+
+    if not isinstance(result, dict) or result.get('success') is not True:
+        return False
+
+    if expected_action and result.get('action') != expected_action:
+        return False
+
+    hostnames_cfg = (current_app.config.get('TURNSTILE_HOSTNAMES') or '').strip()
+    if hostnames_cfg:
+        allowed = {h.strip().lower() for h in hostnames_cfg.split(',') if h.strip()}
+        if (result.get('hostname') or '').strip().lower() not in allowed:
+            return False
+
+    return True
 
 def _terlalu_banyak_percobaan(db, ip_hash):
     db.execute(
@@ -203,6 +267,10 @@ def register():
     if request.form.get('website_url', '').strip():
         flash(t('auth.msg_register_ok'), 'sukses')
         return redirect(url_for('auth.login'))
+
+    if not verify_turnstile(request.form.get('cf-turnstile-response', ''), 'register'):
+        flash(t('auth.err_turnstile'), 'error')
+        return _render_register(mode, request.form)
 
     ip_hash = _ip_hash()
     if _terlalu_banyak_percobaan(db, ip_hash):
@@ -307,6 +375,10 @@ def login():
         password = request.form.get('password', '')
 
         db = get_db()
+        if not verify_turnstile(request.form.get('cf-turnstile-response', ''), 'login'):
+            flash(t('auth.err_turnstile'), 'error')
+            return render_template('auth/masuk.html', mode=get_registration_mode(db), username=username)
+
         ip_hash = _ip_hash()
 
         # Cek rate limit login

@@ -102,6 +102,9 @@ app.config.from_mapping(
     REMEMBER_COOKIE_NAME='qata_remember',
     REMEMBER_COOKIE_HTTPONLY=True,
     REMEMBER_COOKIE_SAMESITE='Lax',
+    TURNSTILE_SITE_KEY=os.environ.get('TURNSTILE_SITE_KEY', '').strip(),
+    TURNSTILE_SECRET_KEY=os.environ.get('TURNSTILE_SECRET_KEY', '').strip(),
+    TURNSTILE_HOSTNAMES=os.environ.get('TURNSTILE_HOSTNAMES', '').strip(),
 )
 
 if SUBDOMAIN_ENABLED and '.' in BASE_DOMAIN:
@@ -140,8 +143,13 @@ def set_security_headers(response):
         f"style-src 'self' 'nonce-{nonce}' https:; "
         "img-src 'self' data: https:; "
         "font-src 'self' data: https:; "
+        "frame-src 'self' https://challenges.cloudflare.com; "
+        "connect-src 'self' https://challenges.cloudflare.com; "
         "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
     )
+
+    if request.endpoint in ('auth.login', 'auth.register'):
+        response.headers['Cache-Control'] = 'no-store'
 
     if 'session' in request.cookies:
         response.delete_cookie('session')
@@ -278,6 +286,8 @@ def inject_page_theme():
     if not nonce:
         nonce = secrets.token_urlsafe(16)
         g.csp_nonce = nonce
+    ts_site_key = app.config.get('TURNSTILE_SITE_KEY', '').strip()
+    ts_secret_key = app.config.get('TURNSTILE_SECRET_KEY', '').strip()
     return dict(
         page_theme=theme,
         custom_theme_css=CUSTOM_THEME_CSS,
@@ -286,6 +296,7 @@ def inject_page_theme():
         blog_url=blog_url,
         base_domain=BASE_DOMAIN,
         subdomain_enabled=SUBDOMAIN_ENABLED,
+        turnstile_site_key=ts_site_key if (ts_site_key and ts_secret_key) else '',
         t=t,
         current_lang=get_lang(),
         switch_lang_url=switch_lang_url,

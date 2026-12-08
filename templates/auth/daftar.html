@@ -2,6 +2,12 @@
 
 {% block title %}{{ t('auth.register_title') }}{% endblock %}
 
+{% block head %}
+{% if turnstile_site_key and mode != 'closed' %}
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+{% endif %}
+{% endblock %}
+
 {% block content %}
 <div class="auth-container">
     <h1>{{ t('auth.register_heading') }}</h1>
@@ -62,6 +68,12 @@
                 </span>
             </label>
         </div>
+
+        {% if turnstile_site_key %}
+        <div class="form-group">
+            <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-action="register" data-theme="light" data-language="{{ current_lang }}"></div>
+        </div>
+        {% endif %}
 
         <button type="submit" class="btn">{{ t('auth.register_btn') }}</button>
     </form>
