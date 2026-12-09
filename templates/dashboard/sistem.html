@@ -78,75 +78,126 @@
             </div>
         </div>
 
+        {% macro render_page_row(item) %}
+        <div class="analytics-row">
+            <div class="analytics-row-head">
+                <span class="analytics-row-title">
+                    <a href="{{ item.path }}" target="_blank" rel="noopener">{{ item.post_title or item.path }}</a>
+                    <span class="analytics-badge">{{ t('sys.page_' + ('custom' if item.page_type == 'page' else item.page_type)) }}</span>
+                    {% if item.post_title %}
+                    <span class="analytics-row-path">{{ item.path }}</span>
+                    {% endif %}
+                </span>
+                <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
+            </div>
+            <div class="sistem-bar">
+                <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
+            </div>
+        </div>
+        {% endmacro %}
+
+        {% macro render_ref_row(item) %}
+        <div class="analytics-row">
+            <div class="analytics-row-head">
+                <span class="analytics-row-title">
+                    {% if item.referrer == 'direct' %}
+                        {{ t('sys.ref_direct') }}
+                    {% elif item.referrer == 'internal' %}
+                        {{ t('sys.ref_internal') }}
+                    {% else %}
+                        {{ item.referrer }}
+                    {% endif %}
+                </span>
+                <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
+            </div>
+            <div class="sistem-bar">
+                <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
+            </div>
+        </div>
+        {% endmacro %}
+
+        {% macro render_country_row(item) %}
+        <div class="analytics-row">
+            <div class="analytics-row-head">
+                <span class="analytics-row-title">
+                    {{ t('sys.country_unknown') if item.code == 'UNKNOWN' else item.name }}
+                    {% if item.code != 'UNKNOWN' %}
+                    <span class="analytics-badge">{{ item.code }}</span>
+                    {% endif %}
+                </span>
+                <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
+            </div>
+            <div class="sistem-bar">
+                <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
+            </div>
+        </div>
+        {% endmacro %}
+
         <div class="analytics-box">
             <h3>{{ t('sys.top_pages_heading') }}</h3>
             <div class="analytics-list">
-                {% for item in analytics.top_pages %}
-                <div class="analytics-row">
-                    <div class="analytics-row-head">
-                        <span class="analytics-row-title">
-                            <a href="{{ item.path }}" target="_blank" rel="noopener">{{ item.post_title or item.path }}</a>
-                            <span class="analytics-badge">{{ t('sys.page_' + ('custom' if item.page_type == 'page' else item.page_type)) }}</span>
-                            {% if item.post_title %}
-                            <span class="analytics-row-path">{{ item.path }}</span>
-                            {% endif %}
-                        </span>
-                        <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
-                    </div>
-                    <div class="sistem-bar">
-                        <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
-                    </div>
-                </div>
+                {% for item in analytics.top_pages[:5] %}
+                {{ render_page_row(item) }}
                 {% endfor %}
             </div>
+            {% if analytics.top_pages|length > 5 %}
+            <details class="analytics-more">
+                <summary class="analytics-more-summary">
+                    <span class="analytics-more-closed">{{ t('sys.show_more', count=(analytics.top_pages|length - 5)) }}</span>
+                    <span class="analytics-more-open">{{ t('sys.show_less') }}</span>
+                </summary>
+                <div class="analytics-list analytics-more-list">
+                    {% for item in analytics.top_pages[5:] %}
+                    {{ render_page_row(item) }}
+                    {% endfor %}
+                </div>
+            </details>
+            {% endif %}
         </div>
 
         <div class="analytics-cols">
             <div class="analytics-box">
                 <h3>{{ t('sys.top_referrers_heading') }}</h3>
                 <div class="analytics-list">
-                    {% for item in analytics.top_referrers %}
-                    <div class="analytics-row">
-                        <div class="analytics-row-head">
-                            <span class="analytics-row-title">
-                                {% if item.referrer == 'direct' %}
-                                    {{ t('sys.ref_direct') }}
-                                {% elif item.referrer == 'internal' %}
-                                    {{ t('sys.ref_internal') }}
-                                {% else %}
-                                    {{ item.referrer }}
-                                {% endif %}
-                            </span>
-                            <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
-                        </div>
-                        <div class="sistem-bar">
-                            <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
-                        </div>
-                    </div>
+                    {% for item in analytics.top_referrers[:5] %}
+                    {{ render_ref_row(item) }}
                     {% endfor %}
                 </div>
+                {% if analytics.top_referrers|length > 5 %}
+                <details class="analytics-more">
+                    <summary class="analytics-more-summary">
+                        <span class="analytics-more-closed">{{ t('sys.show_more', count=(analytics.top_referrers|length - 5)) }}</span>
+                        <span class="analytics-more-open">{{ t('sys.show_less') }}</span>
+                    </summary>
+                    <div class="analytics-list analytics-more-list">
+                        {% for item in analytics.top_referrers[5:] %}
+                        {{ render_ref_row(item) }}
+                        {% endfor %}
+                    </div>
+                </details>
+                {% endif %}
             </div>
 
             <div class="analytics-box">
                 <h3>{{ t('sys.top_countries_heading') }}</h3>
                 <div class="analytics-list">
-                    {% for item in analytics.top_countries %}
-                    <div class="analytics-row">
-                        <div class="analytics-row-head">
-                            <span class="analytics-row-title">
-                                {{ t('sys.country_unknown') if item.code == 'UNKNOWN' else item.name }}
-                                {% if item.code != 'UNKNOWN' %}
-                                <span class="analytics-badge">{{ item.code }}</span>
-                                {% endif %}
-                            </span>
-                            <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
-                        </div>
-                        <div class="sistem-bar">
-                            <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
-                        </div>
-                    </div>
+                    {% for item in analytics.top_countries[:5] %}
+                    {{ render_country_row(item) }}
                     {% endfor %}
                 </div>
+                {% if analytics.top_countries|length > 5 %}
+                <details class="analytics-more">
+                    <summary class="analytics-more-summary">
+                        <span class="analytics-more-closed">{{ t('sys.show_more', count=(analytics.top_countries|length - 5)) }}</span>
+                        <span class="analytics-more-open">{{ t('sys.show_less') }}</span>
+                    </summary>
+                    <div class="analytics-list analytics-more-list">
+                        {% for item in analytics.top_countries[5:] %}
+                        {{ render_country_row(item) }}
+                        {% endfor %}
+                    </div>
+                </details>
+                {% endif %}
             </div>
         </div>
 

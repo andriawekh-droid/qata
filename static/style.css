@@ -1484,6 +1484,43 @@ td.post-actions { display: table-cell; white-space: nowrap; }
     color: var(--ink-faint);
     vertical-align: middle;
 }
+.analytics-more {
+    margin-top: 0.75rem;
+}
+.analytics-more-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+.analytics-more-summary::-webkit-details-marker {
+    display: none;
+}
+.analytics-more-summary:hover {
+    color: var(--ink);
+    border-color: var(--ink-soft);
+}
+.analytics-more .analytics-more-open {
+    display: none;
+}
+.analytics-more[open] .analytics-more-closed {
+    display: none;
+}
+.analytics-more[open] .analytics-more-open {
+    display: inline;
+}
+.analytics-more-list {
+    margin-top: 0.75rem;
+}
 @media (max-width: 640px) {
     .analytics-cols {
         grid-template-columns: 1fr;

@@ -6,7 +6,7 @@ import secrets
 import sqlite3
 import tempfile
 import zipfile
-from datetime import datetime
+from datetime import datetime, timezone
 from urllib.parse import urlsplit
 import bcrypt
 import mistune
@@ -16,7 +16,7 @@ from flask_login import login_required, current_user
 from database import get_db, update_sitemap, ensure_user_default_pages
 from analytics import get_global_analytics
 from auth import get_registration_mode, MODE_VALID, PASSWORD_MIN, PASSWORD_MAX_BYTES
-from i18n import t, get_lang
+from i18n import t, get_lang, WIB
 from themes import THEMES, VALID_THEMES, get_theme, resolve_theme
 
 dashboard_bp = Blueprint('dashboard', __name__, url_prefix='/dashboard')
@@ -267,7 +267,7 @@ def preview_post():
         'title': title,
         'content_html': content_html,
         'reading_time': reading_time,
-        'created_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        'created_at': datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S'),
         'like_count': 0
     }
 
@@ -443,7 +443,7 @@ def upload_image():
         os.makedirs(upload_folder, exist_ok=True)
 
         # Buat nama file unik: YYYYMMDD-xxxxxx.webp
-        t_prefix = dt.now().strftime('%Y%m%d')
+        t_prefix = datetime.now(WIB).strftime('%Y%m%d')
         random_suffix = secrets.token_hex(4)
         filename = f"{t_prefix}-{random_suffix}.webp"
         save_path = os.path.join(upload_folder, filename)
@@ -960,15 +960,14 @@ def sistem():
         abort(403)
 
     import psutil
-    from datetime import datetime
 
     cpu = psutil.cpu_percent(interval=1)
     ram = psutil.virtual_memory()
     disk = psutil.disk_usage('/')
     swap = psutil.swap_memory()
 
-    boot_time = datetime.fromtimestamp(psutil.boot_time())
-    uptime = datetime.now() - boot_time
+    boot_time = datetime.fromtimestamp(psutil.boot_time(), tz=WIB)
+    uptime = datetime.now(WIB) - boot_time
     uptime_str = t(
         'sys.uptime_fmt',
         days=uptime.days,
@@ -1028,7 +1027,6 @@ def _get_backup_dir():
 
 def _list_backup_history(limit=BACKUP_HISTORY_LIMIT):
     """Ambil daftar maksimal `limit` file backup otomatis terbaru dari disk."""
-    from datetime import datetime
     backup_dir = _get_backup_dir()
     if not backup_dir or not os.path.isdir(backup_dir):
         return []
@@ -1050,7 +1048,7 @@ def _list_backup_history(limit=BACKUP_HISTORY_LIMIT):
         items.append({
             'name': fname,
             'size': _format_bytes(st.st_size),
-            'mtime': datetime.fromtimestamp(st.st_mtime).strftime('%Y-%m-%d %H:%M:%S'),
+            'mtime': datetime.fromtimestamp(st.st_mtime, tz=WIB).strftime('%Y-%m-%d %H:%M:%S'),
         })
     return items
 
@@ -1065,10 +1063,9 @@ def backup_database():
     if not current_user.is_admin:
         abort(403)
 
-    from datetime import datetime
     db_path = current_app.config['DATABASE']
     tmp_path = _create_sqlite_backup_file(db_path)
-    ts = datetime.now().strftime('%Y%m%d_%H%M%S')
+    ts = datetime.now(WIB).strftime('%Y%m%d_%H%M%S')
     resp = send_file(
         tmp_path,
         as_attachment=True,
@@ -1084,7 +1081,6 @@ def backup_full():
     if not current_user.is_admin:
         abort(403)
 
-    from datetime import datetime
     db_path = current_app.config['DATABASE']
     tmp_db_path = _create_sqlite_backup_file(db_path)
     tmp_zip = tempfile.NamedTemporaryFile(prefix='qata_full_', suffix='.zip', delete=False)
@@ -1114,7 +1110,7 @@ def backup_full():
     finally:
         _safe_remove(tmp_db_path)
 
-    ts = datetime.now().strftime('%Y%m%d_%H%M%S')
+    ts = datetime.now(WIB).strftime('%Y%m%d_%H%M%S')
     resp = send_file(
         tmp_zip_path,
         as_attachment=True,
@@ -1232,7 +1228,7 @@ def donasi():
 
                 proof_folder = os.path.join(current_app.instance_path, 'payment_proofs')
                 os.makedirs(proof_folder, exist_ok=True)
-                t_prefix = dt.now().strftime('%Y%m%d%H%M%S')
+                t_prefix = datetime.now(WIB).strftime('%Y%m%d%H%M%S')
                 rand_hex = secrets.token_hex(4)
                 filename = f'proof-{current_user.id}-{t_prefix}-{rand_hex}.webp'
                 save_path = os.path.join(proof_folder, filename)

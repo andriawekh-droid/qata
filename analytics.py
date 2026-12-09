@@ -1,7 +1,8 @@
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from urllib.parse import urlparse
 from flask import request, current_app
+from i18n import WIB
 
 BOT_UA_RE = re.compile(
     r'bot|crawl|spider|slurp|mediapartners|facebookexternalhit|whatsapp|'
@@ -140,7 +141,7 @@ def record_page_hit(db, path, page_type, post_id=None, commit=True):
     if is_bot_or_prefetch(request):
         return
 
-    day = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    day = datetime.now(WIB).strftime('%Y-%m-%d')
     clean_path = (path or '/')[:200]
     referrer = parse_referrer(request)
     country = parse_country(request)
@@ -202,7 +203,7 @@ def get_global_analytics(db, range_key='30d', lang='id'):
     if range_key not in ('7d', '30d', 'all'):
         range_key = '30d'
 
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(WIB).date()
     today_str = today.isoformat()
     if range_key == '7d':
         start_day = (today - timedelta(days=6)).isoformat()
@@ -265,7 +266,7 @@ def get_global_analytics(db, range_key='30d', lang='id'):
             {ap_where}
             GROUP BY ap.path
             ORDER BY views DESC, ap.path ASC
-            LIMIT 15''',
+            LIMIT 30''',
         where_params,
     ).fetchall()
     top_pages = [
@@ -286,7 +287,7 @@ def get_global_analytics(db, range_key='30d', lang='id'):
             {where_clause}
             GROUP BY referrer
             ORDER BY views DESC, referrer ASC
-            LIMIT 10''',
+            LIMIT 25''',
         where_params,
     ).fetchall()
     top_referrers = [
@@ -301,7 +302,7 @@ def get_global_analytics(db, range_key='30d', lang='id'):
             {where_clause}
             GROUP BY country
             ORDER BY views DESC, country ASC
-            LIMIT 10''',
+            LIMIT 25''',
         where_params,
     ).fetchall()
     top_countries = [

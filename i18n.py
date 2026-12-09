@@ -1,5 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from flask import g
+
+WIB = timezone(timedelta(hours=7))
 
 SUPPORTED_LANGS = ('id', 'en')
 DEFAULT_LANG = 'id'
@@ -53,17 +55,25 @@ def t(key, **kwargs):
     return text
 
 
+def _parse_utc_to_wib(value):
+    """Konversi timestamp (default UTC dari SQLite) ke zona waktu WIB (GMT+7)."""
+    if hasattr(value, 'strftime'):
+        if getattr(value, 'tzinfo', None) is None:
+            return value.replace(tzinfo=timezone.utc).astimezone(WIB)
+        return value.astimezone(WIB)
+    s = str(value).strip()
+    if len(s) >= 19:
+        return datetime.strptime(s[:19], '%Y-%m-%d %H:%M:%S').replace(tzinfo=timezone.utc).astimezone(WIB)
+    return datetime.strptime(s[:10], '%Y-%m-%d').replace(tzinfo=WIB)
+
+
 def format_date_localized(value, lang=None):
     if value is None:
         return ''
     lang = lang or get_lang()
     months = MONTHS_EN if lang == 'en' else MONTHS_ID
     try:
-        if hasattr(value, 'strftime'):
-            dt_obj = value
-        else:
-            s = str(value)
-            dt_obj = datetime.strptime(s[:10], '%Y-%m-%d')
+        dt_obj = _parse_utc_to_wib(value)
         return f"{dt_obj.day:02d} {months[dt_obj.month]} {dt_obj.year}"
     except Exception:
         return str(value)[:10]
@@ -74,16 +84,12 @@ def format_relative_time_localized(value, lang=None):
         return ''
     lang = lang or get_lang()
     try:
-        if hasattr(value, 'strftime'):
-            dt_obj = value
-        else:
-            s = str(value)
-            dt_obj = datetime.strptime(s[:19], '%Y-%m-%d %H:%M:%S')
+        dt_wib = _parse_utc_to_wib(value)
     except Exception:
         return str(value)[:10]
 
-    now = datetime.now()
-    detik = (now - dt_obj).total_seconds()
+    now_wib = datetime.now(WIB)
+    detik = max(0, (now_wib - dt_wib).total_seconds())
 
     if detik < 60:
         return 'Just now' if lang == 'en' else 'Baru saja'
@@ -97,7 +103,7 @@ def format_relative_time_localized(value, lang=None):
         hari = int(detik // 86400)
         return f'{hari}d ago' if lang == 'en' else f'{hari} hari yang lalu'
     else:
-        return format_date_localized(dt_obj, lang=lang)
+        return format_date_localized(dt_wib, lang=lang)
 
 
 def format_money(amount, currency='IDR'):
@@ -667,6 +673,8 @@ TRANSLATIONS = {
         'sys.page_about': 'Tentang',
         'sys.page_custom': 'Halaman',
         'sys.page_post': 'Tulisan',
+        'sys.show_more': 'Lebih banyak (+{count})',
+        'sys.show_less': 'Lebih sedikit',
     },
     'en': {
         # General & Nav
@@ -1217,5 +1225,7 @@ TRANSLATIONS = {
         'sys.page_about': 'About',
         'sys.page_custom': 'Page',
         'sys.page_post': 'Post',
+        'sys.show_more': 'Show more (+{count})',
+        'sys.show_less': 'Show less',
     },
 }
