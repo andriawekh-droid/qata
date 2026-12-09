@@ -40,6 +40,136 @@
             </div>
         </div>
     </section>
+
+    <section class="sistem-section">
+        <div class="analytics-header">
+            <h2>{{ t('sys.analytics_heading') }}</h2>
+            <div class="analytics-ranges">
+                <a href="{{ url_for('dashboard.sistem', range='7d') }}#qata" class="analytics-range-btn {% if analytics.range == '7d' %}active{% endif %}">{{ t('sys.range_7d') }}</a>
+                <a href="{{ url_for('dashboard.sistem', range='30d') }}#qata" class="analytics-range-btn {% if analytics.range == '30d' %}active{% endif %}">{{ t('sys.range_30d') }}</a>
+                <a href="{{ url_for('dashboard.sistem', range='all') }}#qata" class="analytics-range-btn {% if analytics.range == 'all' %}active{% endif %}">{{ t('sys.range_all') }}</a>
+            </div>
+        </div>
+        <p class="sistem-backup-note">{{ t('sys.analytics_note') }}</p>
+
+        <div class="sistem-grid analytics-summary-grid">
+            <div class="sistem-card">
+                <span class="sistem-label">{{ t('sys.period_views') }}</span>
+                <span class="sistem-value">{{ analytics.period_views }}</span>
+            </div>
+            <div class="sistem-card">
+                <span class="sistem-label">{{ t('sys.today_views') }}</span>
+                <span class="sistem-value">{{ analytics.today_views }}</span>
+            </div>
+        </div>
+
+        {% if analytics.period_views > 0 %}
+        <div class="analytics-box">
+            <h3>{{ t('sys.trend_heading') }}</h3>
+            <div class="analytics-chart" role="img" aria-label="{{ t('sys.trend_heading') }}">
+                {% for d in analytics.daily_trend %}
+                <div class="analytics-bar-col" title="{{ d.day }}: {{ d.views }}">
+                    <div class="analytics-bar-track">
+                        <div class="analytics-bar-fill" data-height="{{ d.pct }}"></div>
+                    </div>
+                    <span class="analytics-bar-label">{% if loop.first or loop.last or loop.index0 % 5 == 0 %}{{ d.label }}{% endif %}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="analytics-box">
+            <h3>{{ t('sys.top_pages_heading') }}</h3>
+            <div class="analytics-list">
+                {% for item in analytics.top_pages %}
+                <div class="analytics-row">
+                    <div class="analytics-row-head">
+                        <span class="analytics-row-title">
+                            <a href="{{ item.path }}" target="_blank" rel="noopener">{{ item.post_title or item.path }}</a>
+                            <span class="analytics-badge">{{ t('sys.page_' + ('custom' if item.page_type == 'page' else item.page_type)) }}</span>
+                            {% if item.post_title %}
+                            <span class="analytics-row-path">{{ item.path }}</span>
+                            {% endif %}
+                        </span>
+                        <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
+                    </div>
+                    <div class="sistem-bar">
+                        <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="analytics-cols">
+            <div class="analytics-box">
+                <h3>{{ t('sys.top_referrers_heading') }}</h3>
+                <div class="analytics-list">
+                    {% for item in analytics.top_referrers %}
+                    <div class="analytics-row">
+                        <div class="analytics-row-head">
+                            <span class="analytics-row-title">
+                                {% if item.referrer == 'direct' %}
+                                    {{ t('sys.ref_direct') }}
+                                {% elif item.referrer == 'internal' %}
+                                    {{ t('sys.ref_internal') }}
+                                {% else %}
+                                    {{ item.referrer }}
+                                {% endif %}
+                            </span>
+                            <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
+                        </div>
+                        <div class="sistem-bar">
+                            <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="analytics-box">
+                <h3>{{ t('sys.top_countries_heading') }}</h3>
+                <div class="analytics-list">
+                    {% for item in analytics.top_countries %}
+                    <div class="analytics-row">
+                        <div class="analytics-row-head">
+                            <span class="analytics-row-title">
+                                {{ t('sys.country_unknown') if item.code == 'UNKNOWN' else item.name }}
+                                {% if item.code != 'UNKNOWN' %}
+                                <span class="analytics-badge">{{ item.code }}</span>
+                                {% endif %}
+                            </span>
+                            <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
+                        </div>
+                        <div class="sistem-bar">
+                            <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="analytics-box">
+            <h3>{{ t('sys.devices_heading') }}</h3>
+            <div class="analytics-list">
+                {% for item in analytics.devices %}
+                <div class="analytics-row">
+                    <div class="analytics-row-head">
+                        <span class="analytics-row-title">{{ t('sys.device_' + item.device) }}</span>
+                        <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
+                    </div>
+                    <div class="sistem-bar">
+                        <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <p class="sistem-backup-note">{{ t('sys.analytics_empty') }}</p>
+        {% endif %}
+    </section>
 </div>
 
 <div id="panel-server" class="sistem-panel" role="tabpanel" data-panel="server" hidden>
@@ -136,8 +266,11 @@
 </section>
 
 <script nonce="{{ csp_nonce }}">
-document.querySelectorAll('.sistem-bar-fill[data-width]').forEach(function(el) {
+document.querySelectorAll('[data-width]').forEach(function(el) {
     el.style.width = el.getAttribute('data-width') + '%';
+});
+document.querySelectorAll('[data-height]').forEach(function(el) {
+    el.style.height = el.getAttribute('data-height') + '%';
 });
 
 (function() {

@@ -14,6 +14,7 @@ from PIL import Image, ImageOps
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, make_response, jsonify, current_app, send_from_directory, send_file
 from flask_login import login_required, current_user
 from database import get_db, update_sitemap, ensure_user_default_pages
+from analytics import get_global_analytics
 from auth import get_registration_mode, MODE_VALID, PASSWORD_MIN, PASSWORD_MAX_BYTES
 from i18n import t, get_lang
 from themes import THEMES, VALID_THEMES, get_theme, resolve_theme
@@ -1009,9 +1010,13 @@ def sistem():
         'media_size': _format_bytes(media_bytes),
     }
 
+    range_key = request.args.get('range', '30d').strip().lower()
+    analytics = get_global_analytics(db, range_key=range_key, lang=get_lang())
+
     return render_template(
         'dashboard/sistem.html',
         stats=stats,
+        analytics=analytics,
         backup_history=_list_backup_history(),
     )
 

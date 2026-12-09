@@ -148,6 +148,42 @@ def init_db():
 
         CREATE INDEX IF NOT EXISTS idx_payments_status
             ON payments (status, created_at);
+
+        CREATE TABLE IF NOT EXISTS analytics_daily_pages (
+            day TEXT NOT NULL,
+            path TEXT NOT NULL,
+            page_type TEXT NOT NULL,
+            post_id INTEGER,
+            views INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (day, path)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_analytics_pages_day
+            ON analytics_daily_pages (day);
+
+        CREATE INDEX IF NOT EXISTS idx_analytics_pages_post
+            ON analytics_daily_pages (post_id);
+
+        CREATE TABLE IF NOT EXISTS analytics_daily_referrers (
+            day TEXT NOT NULL,
+            referrer TEXT NOT NULL,
+            views INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (day, referrer)
+        );
+
+        CREATE TABLE IF NOT EXISTS analytics_daily_countries (
+            day TEXT NOT NULL,
+            country TEXT NOT NULL,
+            views INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (day, country)
+        );
+
+        CREATE TABLE IF NOT EXISTS analytics_daily_devices (
+            day TEXT NOT NULL,
+            device TEXT NOT NULL,
+            views INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (day, device)
+        );
     ''')
     db.commit()
 

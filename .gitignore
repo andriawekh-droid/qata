@@ -45,8 +45,12 @@ Thumbs.db
 # Logs
 *.log
 
-# Mockup & Design References
-doc/*.html
+# Mockup, Design References & Internal Docs (hanya file publik yang di-track)
+doc/*
+!doc/README.md
+!doc/screenshot.png
+!doc/qata-dokumentasi-teknis.md
+!doc/qata-panduan-pengguna.md
 social
 
 # User Uploads & Dynamic Sitemap

@@ -3,6 +3,7 @@ import re
 import mistune
 from flask import Blueprint, render_template, request, abort, jsonify, Response, redirect, url_for, flash, current_app, g
 from database import get_db
+from analytics import record_page_hit
 from i18n import t, get_lang
 from themes import resolve_theme
 
@@ -132,6 +133,8 @@ def index():
         if url_val and (url_val.startswith(('http://', 'https://', '/')) and not url_val.startswith('//')):
             footer_links.append({'url': url_val, 'label': label})
 
+    record_page_hit(db, '/', 'home')
+
     return render_template('public/index.html',
                            recent_posts=recent_posts,
                            popular_posts=popular_posts,
@@ -214,6 +217,8 @@ def explore():
         item['excerpt'] = extract_excerpt(p['content'] if 'content' in p.keys() else '')
         posts_data.append(item)
 
+    record_page_hit(db, '/jelajahi', 'explore')
+
     return render_template(
         'public/explore.html',
         posts=posts_data,
@@ -295,6 +300,8 @@ def user_blog(username):
     raw_bio = (landing_page['content'] if landing_page else '') or user['bio'] or ''
     meta_description = extract_excerpt(raw_bio, max_len=155) or t('blog.meta_default', name=(user['display_name'] or user['username']))
 
+    record_page_hit(db, f"/{user['username']}", 'blog')
+
     return render_template('public/blog.html',
                            user=user,
                            recent_posts=recent_posts,
@@ -347,6 +354,8 @@ def user_archive(username):
 
     meta_description = t('archive.meta_desc', name=(user['display_name'] or user['username']))
 
+    record_page_hit(db, f"/{user['username']}/tulisan", 'archive')
+
     return render_template('public/archive.html',
                            user=user,
                            archive=archive,
@@ -383,6 +392,8 @@ def user_about(username):
 
     raw_about = (page['content'] if page else '') or user['bio'] or ''
     meta_description = extract_excerpt(raw_about, max_len=155) or t('about.meta_desc', name=(user['display_name'] or user['username']))
+
+    record_page_hit(db, f"/{user['username']}/tentang", 'about')
 
     return render_template('public/tentang.html',
                            user=user,
@@ -422,6 +433,8 @@ def user_page(username, slug):
 
     meta_description = extract_excerpt(page['content'], max_len=155) or f"{page['title']} — {user['display_name'] or user['username']}"
 
+    record_page_hit(db, f"/{user['username']}/page/{page['slug']}", 'page')
+
     return render_template('public/page.html',
                            user=user,
                            page=page,
@@ -458,6 +471,7 @@ def post_detail(username, slug):
 
     # Catat kunjungan
     db.execute('INSERT INTO page_views (post_id) VALUES (?)', (post['id'],))
+    record_page_hit(db, f"/{user['username']}/{post['slug']}", 'post', post_id=post['id'], commit=False)
     db.commit()
 
     # Cek apakah IP ini sudah like
