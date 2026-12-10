@@ -7,7 +7,9 @@
     {% block meta %}{% endblock %}
     {% block head %}{% endblock %}
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=27">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/ibm-plex-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ url_for('static', filename='fonts/literata-normal-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=31">
 </head>
 <body>
     <main class="container">

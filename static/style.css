@@ -38,7 +38,7 @@
     --paper-raised: #FCFBF8;
     --ink: #24231F;
     --ink-soft: #63604F;
-    --ink-faint: #8B8874;
+    --ink-faint: #6E6B58;
     --line: #E1DDD1;
     --accent: #3E5C55;
     --accent-soft: #7C9490;
@@ -70,7 +70,7 @@
     --paper-raised: #1D1F21;
     --ink: #E9E6DD;
     --ink-soft: #A6A292;
-    --ink-faint: #736F60;
+    --ink-faint: #8A8675;
     --line: #2B2D2C;
     --accent: #8FB0A6;
     --accent-soft: #5E7A72;
@@ -101,7 +101,7 @@
     --paper-raised: #EBE0CB;
     --ink: #3B2E21;
     --ink-soft: #6E5B45;
-    --ink-faint: #947E62;
+    --ink-faint: #756149;
     --line: #DACBB1;
     --accent: #3B2E21;
     --accent-soft: #7A6348;
@@ -132,7 +132,7 @@
     --paper-raised: #E1E9DE;
     --ink: #212C1E;
     --ink-soft: #576852;
-    --ink-faint: #7B8E75;
+    --ink-faint: #596B54;
     --line: #C8D7C4;
     --accent: #2E473B;
     --accent-soft: #688275;
@@ -295,6 +295,10 @@ h1, h2, h3, .serif {
 .footer a:hover {
     color: var(--accent);
     text-decoration: underline;
+}
+.footer-left a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 /* Profile / Blog Header */
@@ -2037,6 +2041,10 @@ td.post-actions { display: table-cell; white-space: nowrap; }
 .landing-login-hint {
     color: var(--ink-faint);
     font-size: 14px;
+}
+.landing-login-hint a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 .preview-banner {

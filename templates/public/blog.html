@@ -70,7 +70,7 @@
 <div class="landing-lists">
     {% if recent_posts %}
     <div>
-        <div class="section-label">{{ t('blog.recent') }}</div>
+        <h2 class="section-label">{{ t('blog.recent') }}</h2>
         <div class="post-list">
             {% for post in recent_posts %}
             <article class="post-row">
@@ -99,7 +99,7 @@
 
     {% if popular_posts %}
     <div>
-        <div class="section-label">{{ t('blog.popular') }}</div>
+        <h2 class="section-label">{{ t('blog.popular') }}</h2>
         <div class="post-list">
             {% for post in popular_posts %}
             <article class="post-row">

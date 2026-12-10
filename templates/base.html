@@ -6,7 +6,9 @@
     <title>{% block title %}Qata{% endblock %}</title>
     {% block meta %}{% endblock %}
     {% block head %}{% endblock %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=30">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/ibm-plex-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ url_for('static', filename='fonts/literata-normal-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=31">
     {% if page_theme in custom_theme_css %}
     <link rel="stylesheet" href="{{ url_for('static', filename=custom_theme_css[page_theme]) }}?v=1">
     {% endif %}
