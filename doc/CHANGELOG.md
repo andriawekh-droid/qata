@@ -1,0 +1,189 @@
+# Riwayat Perubahan Qata (Changelog)
+
+Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada **Qata** secara kronologis (terbaru di atas).
+
+> **Aturan Pembaruan:** Setiap agen atau kontributor yang melakukan perubahan pada repositori ini **wajib** menambahkan ringkasan perubahan terbaru di bagian paling atas daftar (di bawah tanggal terkait) menggunakan kategori **Ditambahkan**, **Diubah**, **Diperbaiki**, atau **Dihapus**. Jangan hanya menyalin pesan commit mentah—jelaskan secara ringkas fitur atau perilaku apa yang berubah.
+
+---
+
+## 2026-12-11
+
+### Ditambahkan
+- **Dokumentasi riwayat perubahan & aturan agen**: Menambahkan `doc/CHANGELOG.md` yang merangkum seluruh sejarah perubahan Qata sejak rilis awal, menautkannya di `doc/README.md`, mengizinkannya di `.gitignore`, serta menambahkan `AGENTS.md` agar setiap pembaruan berikutnya otomatis dicatat oleh agen.
+
+### Diubah & Diperbaiki
+- **Waktu terbit postingan (`published_at`)** (`045273f`): Menambahkan kolom `published_at` pada tabel `posts` beserta migrasi otomatis (`init_db()` melakukan *backfill* `published_at = created_at` untuk postingan yang sudah terbit, sedangkan draf tetap `NULL`). Postingan kini mencatat waktu terbit saat pertama kali dipublikasikan (bukan saat draf dibuat), mempertahankan waktu terbit ketika postingan diedit ulang, serta mengurutkan dan menampilkan tanggal berdasarkan `published_at` di beranda, Jelajahi, blog pengguna, arsip, RSS, sitemap, JSON-LD, dan dashboard penulis.
+
+---
+
+## 2026-12-10
+
+### Ditambahkan
+- **Statistik 5 teratas & zona waktu WIB** (`fc8cf81`): Memperluas tampilan statistik global admin untuk menampilkan daftar 5 teratas dan menyeragamkan patokan waktu pelaporan ke WIB (GMT+7).
+- **Preload font utama** (`2d198a9`): Menambahkan `<link rel="preload">` untuk `ibm-plex-sans-latin.woff2` dan `literata-normal-latin.woff2` di template `base.html` dan `landing.html`, serta menyamakan versi cache-buster `style.css?v=31`.
+
+### Diperbaiki
+- **Aksesibilitas hasil audit PageSpeed Insights** (`2d198a9`):
+  - Menyesuaikan token warna `--ink-faint` pada 4 tema (`light`, `dark`, `sepia`, `forest`) agar memenuhi rasio kontras minimum WCAG AA ($\ge 4.5:1$).
+  - Menambahkan garis bawah default pada link inline di `.landing-login-hint` dan `.footer-left` agar dapat dibedakan tanpa bergantung pada warna saja.
+  - Memperbaiki urutan heading agar berjenjang (`h1` → `h2` → `h3`) dengan mengubah `.section-label` dari `<div>` menjadi `<h2>` di beranda, blog pengguna, dan bagian tulisan lainnya.
+
+---
+
+## 2026-12-09
+
+### Ditambahkan
+- **Statistik global admin** (`f5ba14c`): Menambahkan modul `analytics.py` dan tabel agregasi harian (`analytics_daily_pages`, `analytics_daily_referrers`, `analytics_daily_countries`, `analytics_daily_devices`) untuk merekam dan menampilkan metrik kunjungan secara agregat di `/dashboard/sistem`.
+
+### Diubah & Dihapus
+- **Whitelist folder `doc/` di `.gitignore`** (`f5ba14c`): Mengatur agar isi `doc/` diabaikan secara default dan hanya dokumen publik tertentu yang di-track di repositori; menghapus `doc/setup-subdomain-vps.md` dari repo publik.
+
+---
+
+## 2026-12-08
+
+### Ditambahkan
+- **Proteksi Cloudflare Turnstile** (`d443054`): Menambahkan verifikasi Cloudflare Turnstile pada halaman masuk (`/masuk`) dan pendaftaran (`/daftar`) untuk mencegah pendaftaran dan login otomatis oleh bot.
+
+---
+
+## 2026-12-06
+
+### Ditambahkan
+- **Persetujuan Syarat & Privasi saat daftar** (`f3a6e80`): Mewajibkan pengguna mencentang kotak persetujuan Ketentuan Layanan dan Kebijakan Privasi pada halaman pendaftaran.
+- **Link footer landing yang dapat diedit admin** (`72bd6c9`): Menambahkan pengaturan tautan footer beranda (Ketentuan, Privasi, Dokumentasi, Peta Jalan) di panel admin landing.
+- **Cadangan database untuk Super Admin** (`626673c`, `247cc80`): Menambahkan fitur unduh backup dan riwayat hingga 10 versi cadangan pada `/dashboard/sistem` dengan tata letak tab dan dropdown pilihan versi.
+
+### Diubah
+- **Pembatasan embed gambar Markdown** (`d8ee446`): Membatasi penyematan gambar dalam konten Markdown hanya untuk akun Premium atau akun yang diberi izin unggah gambar, lengkap dengan pesan error yang jelas saat menyimpan maupun pratinjau.
+- **Penyederhanaan dashboard & feed global** (`72bd6c9`, `8964aeb`, `247cc80`): Mengecualikan akun dokumentasi `docs` dari feed global (beranda & Jelajahi), menyederhanakan menu dashboard, menghapus field *Bio* yang redundan dari pengaturan profil, serta mengalihkan pengguna yang sudah login apabila mengakses `/masuk` atau `/daftar`.
+
+### Diperbaiki
+- **Isolasi session cookie lintas subdomain** (`2b39982`): Mengganti nama session cookie dan membersihkan cookie lama agar sesi subdomain (`username.qata.blog`) tidak saling menimpa sesi domain utama.
+- **Keamanan & kestabilan** (`c717a1a`, `72bd6c9`, `9c78259`): Menambahkan hardening validasi URL website profil, mengaktifkan flag cookie `Secure`, memperbaiki escaping XML di feed RSS, membersihkan key i18n yang tidak terpakai, menambahkan template `preview_empty.html` untuk mencegah error 500 saat pratinjau konten kosong, serta memperbaiki penyimpanan profil, pembuatan halaman bawaan user, dan tautan header dashboard.
+
+---
+
+## 2026-12-03
+
+### Ditambahkan
+- **Sistem 8 tema blog & pratinjau langsung** (`a05c73a`): Menambahkan modul `themes.py`, galeri pilihan tema di `/dashboard/tema`, font `Special Elite`, serta 4 tema visual baru (`koran`, `mesin-tik`, `murni`, `poster`) melengkapi 4 palet bawaan (`light`, `dark`, `sepia`, `forest`) dengan dukungan pratinjau langsung (*live preview*).
+
+---
+
+## 2026-11-28
+
+### Diubah & Dihapus
+- **Pembersihan modul & perapian skrip migrasi** (`ab2c875`): Menghapus integrasi monitoring `sdmfsrd` dari halaman sistem, memindahkan skrip migrasi (`migrate.py`, `migrate_reading_time.py`, `migrate_theme.py`) ke folder `scripts/`, menambahkan `doc/screenshot.png`, serta memperbarui dokumentasi dan `requirements.txt`.
+
+---
+
+## 2026-11-26
+
+### Ditambahkan
+- **Dukungan multibahasa (ID/EN) & PayPal QR** (`4d5b7fe`): Menambahkan modul `i18n.py` dengan deteksi bahasa otomatis serta pengalih bahasa ID/EN di seluruh halaman publik, autentikasi, dan dashboard; menambahkan opsi pembayaran menggunakan PayPal QR (`static/img/paypal-qr.jpg`).
+
+---
+
+## 2026-11-25
+
+### Ditambahkan
+- **Fitur Premium QRIS, donasi opsional, & subdomain penulis** (`5283bd9`, `d3a9b29`): Menambahkan alur upgrade akun Premium dan donasi opsional dengan verifikasi bukti pembayaran oleh admin (`/dashboard/admin/pembayaran`, `/dashboard/donasi`), serta middleware/dukungan subdomain pribadi (`username.qata.blog`) beserta pembaruan `.gitignore`.
+
+---
+
+## 2026-11-14
+
+### Diubah
+- **Migrasi domain ke `qata.blog`** (`9c960d2`): Memperbarui seluruh referensi domain dari `qata.my.id` menjadi `qata.blog` di konfigurasi aplikasi, dokumentasi, `robots.txt`, `security.txt`, dan template.
+
+---
+
+## 2026-11-12
+
+### Ditambahkan & Diperbaiki
+- **Integrasi Letterbird & akun Threads** (`b378944`, `8d41574`): Menambahkan kolom profil `threads` dan `letterbird` beserta tampilannya di halaman profil, halaman Tentang, dan bagian bawah artikel; menetapkan dimensi eksplisit pada ikon Letterbird.
+
+---
+
+## 2026-11-09
+
+### Ditambahkan & Diubah
+- **Peningkatan SEO** (`8c76e88`, `3f292fa`): Memperbaiki struktur URL pada sitemap, menambahkan `meta description`, tag `canonical`, skema JSON-LD (`BlogPosting`), serta internal linking (*tulisan lainnya*) pada halaman artikel. Mengabaikan `static/sitemap.xml` dari git karena dihasilkan otomatis dari database.
+- **Keamanan CSP berbasis nonce** (`2bfb777`): Memigrasikan Content-Security-Policy (CSP) ke mekanisme `nonce` per permintaan dan menghapus `unsafe-inline` pada skrip maupun style inline.
+
+---
+
+## 2026-11-06
+
+### Ditambahkan
+- **Header `Permissions-Policy` & `security.txt`** (`fc134b2`, `ae16451`): Menambahkan header HTTP `Permissions-Policy` serta berkas `/.well-known/security.txt` beserta alamat email kontak keamanan berdasarkan hasil audit webscan.
+
+---
+
+## 2026-10-23 – 2026-10-25
+
+### Diubah & Diperbaiki
+- **Auto-resize gambar di sisi browser** (`14ed798`): Mengubah ukuran gambar langsung di browser sebelum dikirim ke server untuk kompresi WebP agar unggahan lebih cepat dan hemat bandwidth.
+- **Penyempurnaan UX CTA & tombol bagikan** (`686d715`, `52d61f2`): Menyederhanakan tombol bagikan menjadi ikon saja dengan tooltip khusus desktop (`hover:hover`), menghapus span label salin yang berlebih, serta merapikan tata letak CTA di landing page.
+
+---
+
+## 2026-10-12 – 2026-10-14
+
+### Ditambahkan
+- **Pratinjau tulisan, simpan draf di editor, & tombol bagikan** (`3150ff8`, `33c4c77`): Menambahkan fitur pratinjau tulisan sebelum terbit, simpan draf tanpa keluar dari halaman editor, tautan panduan Markdown, serta tombol bagikan ke X, Facebook, WhatsApp, Salin Tautan, dan Web Share API.
+- **Halaman Jelajahi (`/jelajahi`)** (`dfc85e8`): Menambahkan halaman penemuan tulisan publik dengan filter *Acak*, *Terbaru*, dan *Populer*, lengkap dengan cuplikan teks dan paginasi.
+
+### Diubah & Diperbaiki
+- **Kewajiban `SECRET_KEY` & perapian navigasi dashboard** (`e771273`, `06c58d0`, `dfc85e8`): Menghapus fallback default `SECRET_KEY` sehingga wajib diset lewat environment variable; memperbaiki posisi tautan *Lihat Blog Saya* dan tombol *Kembali ke Dashboard*.
+
+---
+
+## 2026-10-08
+
+### Ditambahkan
+- **Security headers HTTP** (`1a20a04`): Menambahkan header keamanan `X-Frame-Options`, `Content-Security-Policy`, `Strict-Transport-Security` (HSTS), dan `X-XSS-Protection` pada setiap respons aplikasi.
+
+---
+
+## 2026-10-04
+
+### Ditambahkan
+- **Mode pendaftaran, anti-bot, & manajemen akun** (`d738ab8`, `2e5c07b`): Menambahkan mode pendaftaran (`open`, `invite`, `closed`), proteksi honeypot & rate limit pada pendaftaran/login (anti brute-force), reset password oleh admin, serta halaman ganti password mandiri bagi pengguna.
+- **Unggah gambar WebP & kontrol izin** (`5dbcd4d`, `563a8da`, `6b4a514`, `73bd85b`): Menambahkan fitur unggah gambar di editor tulisan dan halaman dengan konversi otomatis ke WebP dan resize maksimal 1200px, batas lebar gambar di artikel, serta pengaturan izin unggah gambar per pengguna di panel admin.
+- **Halaman donasi QRIS & sitemap dinamis** (`6b4a514`, `7362d92`): Menambahkan halaman donasi QRIS di dashboard (`static/img/qris.jpg`), otomatisasi generasi `sitemap.xml` dinamis dari database, serta pembaruan `README.md` dan `robots.txt`.
+
+### Diperbaiki
+- **Responsivitas tabel dashboard & admin** (`6b4a514`, `f22e180`): Merapikan garis tabel dashboard dan menyusun tabel pengguna di panel admin agar tetap muat pada layar sempit.
+
+---
+
+## 2026-09-18 – 2026-09-28
+
+### Ditambahkan & Diubah
+- **Desain ulang antarmuka & tipografi lokal** (`5e077e2`, `e598f8e`, `41b7894`): Merombak tampilan Qata dengan font self-hosted `Literata` dan `IBM Plex Sans`, token warna tenang, tata letak baru, paginasi 5 tulisan di dashboard, pembatasan 3 tulisan terbaru/populer, perapian footer, serta penambahan tombol/input Instagram di form pendaftaran.
+
+---
+
+## 2026-07-09 – 2026-07-25
+
+### Ditambahkan
+- **Waktu baca & waktu relatif** (`3edf920`, `10ddf4c`): Menambahkan perhitungan estimasi waktu baca dan format waktu relatif pada daftar tulisan serta arsip.
+- **Tema blog per pengguna** (`459b51c`, `c02b762`, `c271483`): Menambahkan pilihan tema blog per pengguna (`Terang`, `Gelap`, `Sepia`, dan `Forest`) serta memperbaiki tampilan logo di tema gelap.
+- **Logo SVG, favicon, SEO dasar, & monitoring sistem** (`7fd734f`, `38d2e9f`, `367fe84`, `fafdc16`): Menambahkan `robots.txt`, `sitemap.xml`, logo SVG (`qata-logo.svg`), favicon baru, monitoring status `sdmfsrd` di halaman sistem, serta dokumentasi `TECH_STACK.md` dan `requirements.txt`.
+
+### Diperbaiki & Dihapus
+- **Perbaikan bug, lokasi CSS, & pembersihan repo** (`1b8ef98`, `b16bf26`, `f27a20b`, `e9dbd44`, `a52792a`, `f7b64e3`, `f0efddc`, `37a4a0c`, `b2c63e3`, `10ddf4c`): Memindahkan `style.css` ke `static/` dengan cache-busting `?v=`, menambahkan underline tautan di isi artikel, memperbaiki footer flex & tampilan mobile, membaca IP asli pengunjung via `ProxyFix` untuk fitur like, memperbaiki `theme_preference` dan tampilan tautan media sosial di halaman Tentang, serta membersihkan folder `__pycache__/` dan `backup/` dan memperkuat `.gitignore`.
+
+---
+
+## 2026-06-07 – 2026-06-30
+
+### Ditambahkan
+- **Rilis awal platform Qata** (`532b822`): Membangun fondasi aplikasi blogging minimalis berbasis Flask dan SQLite meliputi sistem autentikasi dan kode undangan, editor tulisan Markdown, halaman statis kustom, dashboard penulis & admin, halaman blog publik, dan utilitas migrasi awal.
+- **RSS feed, Markdown landing, & arsip** (`ee06e4c`, `03bcdf1`, `5fa77ce`): Menambahkan RSS feed per penulis, dukungan Markdown pada deskripsi dan daftar fitur di landing page, halaman arsip tulisan (`/tulisan`), serta daftar tulisan terbaru dan populer.
+- **Dokumentasi proyek & keamanan awal** (`2d5cf09`, `7001625`, `2ec33ff`, `c05f547`, `7bd412c`): Menambahkan `README.md`, `doc/qata-dokumentasi-teknis.md`, dan `doc/qata-panduan-pengguna.md`, memindahkan `SECRET_KEY` ke environment variable, serta mengatur `.gitignore`.
+
+### Diubah & Dihapus
+- **Pembersihan struktur awal** (`5baa859`, `60587aa`, `5a64b05`, `e9f1ee7`): Menghapus file template/CSS duplikat, memperbaiki typo tag Jinja di `blog.html`, serta menghapus `qata.code-workspace`.

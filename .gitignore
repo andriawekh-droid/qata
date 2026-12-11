@@ -51,6 +51,7 @@ doc/*
 !doc/screenshot.png
 !doc/qata-dokumentasi-teknis.md
 !doc/qata-panduan-pengguna.md
+!doc/CHANGELOG.md
 social
 
 # User Uploads & Dynamic Sitemap
