@@ -56,7 +56,7 @@
                 <div class="meta">
                     <a href="{{ blog_url(post['username'], '', is_premium=(post['is_premium'] or post['is_admin'])) }}">@{{ post['username'] }}</a>
                     <span class="dot">&middot;</span>
-                    <span>{{ post['created_at'] | waktu_relatif }}</span>
+                    <span>{{ (post['published_at'] or post['created_at']) | waktu_relatif }}</span>
                     <span class="dot">&middot;</span>
                     <span>{{ post['reading_time'] }} {{ t('post.min_read') }}</span>
                     {% if post['like_count'] > 0 %}
@@ -87,7 +87,7 @@
                 <div class="meta">
                     <a href="{{ blog_url(post['username'], '', is_premium=(post['is_premium'] or post['is_admin'])) }}">@{{ post['username'] }}</a>
                     <span class="dot">&middot;</span>
-                    <span>{{ post['created_at'] | waktu_relatif }}</span>
+                    <span>{{ (post['published_at'] or post['created_at']) | waktu_relatif }}</span>
                     <span class="dot">&middot;</span>
                     <span>{{ post['reading_time'] }} {{ t('post.min_read') }}</span>
                     {% if post['like_count'] > 0 %}

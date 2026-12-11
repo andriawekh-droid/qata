@@ -123,7 +123,7 @@ def index():
            LEFT JOIN likes l ON p.id = l.post_id
            WHERE p.user_id = ?
            GROUP BY p.id
-           ORDER BY p.created_at DESC
+           ORDER BY COALESCE(p.published_at, p.created_at) DESC
            LIMIT ? OFFSET ?''',
         (current_user.id, per_page, offset)
     ).fetchall()
@@ -166,11 +166,18 @@ def new_post():
                     slug = slug + '-' + str(int(__import__('time').time()))
 
                 reading_time = hitung_waktu_baca(content)
-                cursor = db.execute(
-                    '''INSERT INTO posts (user_id, title, slug, content, content_html, reading_time, status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)''',
-                    (current_user.id, title, slug, content, content_html, reading_time, status)
-                )
+                if status == 'published':
+                    cursor = db.execute(
+                        '''INSERT INTO posts (user_id, title, slug, content, content_html, reading_time, status, published_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)''',
+                        (current_user.id, title, slug, content, content_html, reading_time, status)
+                    )
+                else:
+                    cursor = db.execute(
+                        '''INSERT INTO posts (user_id, title, slug, content, content_html, reading_time, status)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)''',
+                        (current_user.id, title, slug, content, content_html, reading_time, status)
+                    )
                 new_post_id = cursor.lastrowid
                 db.commit()
                 update_sitemap()
@@ -218,9 +225,10 @@ def edit_post(post_id):
                 db.execute(
                     '''UPDATE posts
                        SET title = ?, content = ?, content_html = ?, reading_time = ?, status = ?,
+                           published_at = CASE WHEN ? = 'published' AND published_at IS NULL THEN CURRENT_TIMESTAMP ELSE published_at END,
                            updated_at = CURRENT_TIMESTAMP
                        WHERE id = ? AND user_id = ?''',
-                    (title, content, content_html, reading_time, status, post_id, current_user.id)
+                    (title, content, content_html, reading_time, status, status, post_id, current_user.id)
                 )
                 db.commit()
                 update_sitemap()
@@ -261,13 +269,15 @@ def preview_post():
         (current_user.id, 'custom')
     ).fetchall()
 
+    now_str = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
     dummy_post = {
         'id': 0,
         'slug': 'preview',
         'title': title,
         'content_html': content_html,
         'reading_time': reading_time,
-        'created_at': datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S'),
+        'published_at': now_str,
+        'created_at': now_str,
         'like_count': 0
     }
 
@@ -1442,7 +1452,7 @@ def preview_theme(theme_id):
            LEFT JOIN likes l ON p.id = l.post_id
            WHERE p.user_id = ? AND p.status = 'published'
            GROUP BY p.id
-           ORDER BY p.created_at DESC
+           ORDER BY COALESCE(p.published_at, p.created_at) DESC
            LIMIT 3''',
         (user['id'],)
     ).fetchall()
@@ -1453,7 +1463,7 @@ def preview_theme(theme_id):
            LEFT JOIN likes l ON p.id = l.post_id
            WHERE p.user_id = ? AND p.status = 'published'
            GROUP BY p.id
-           ORDER BY like_count DESC, p.created_at DESC
+           ORDER BY like_count DESC, COALESCE(p.published_at, p.created_at) DESC
            LIMIT 3''',
         (user['id'],)
     ).fetchall()

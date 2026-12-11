@@ -47,7 +47,7 @@
                 </td>
                 <td data-label="{{ t('dash.col_views') }}">{{ post['view_count'] }}</td>
                 <td data-label="{{ t('dash.col_likes') }}">{{ post['like_count'] }}</td>
-                <td data-label="{{ t('dash.col_date') }}">{{ post['created_at'] | tanggal }}</td>
+                <td data-label="{{ t('dash.col_date') }}">{{ (post['published_at'] or post['created_at']) | tanggal }}</td>
                 <td data-label="{{ t('dash.col_actions') }}">
                     <div class="post-actions">
                         <a href="{{ url_for('dashboard.edit_post', post_id=post['id']) }}">{{ t('dash.edit') }}</a>

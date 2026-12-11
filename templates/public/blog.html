@@ -80,7 +80,7 @@
                     </a>
                 </h3>
                 <div class="meta">
-                    <span>{{ post['created_at'] | waktu_relatif }}</span>
+                    <span>{{ (post['published_at'] or post['created_at']) | waktu_relatif }}</span>
                     <span class="dot">&middot;</span>
                     <span>{{ post['reading_time'] }} {{ t('post.min_read') }}</span>
                     {% if post['like_count'] > 0 %}
@@ -109,7 +109,7 @@
                     </a>
                 </h3>
                 <div class="meta">
-                    <span>{{ post['created_at'] | waktu_relatif }}</span>
+                    <span>{{ (post['published_at'] or post['created_at']) | waktu_relatif }}</span>
                     <span class="dot">&middot;</span>
                     <span>{{ post['reading_time'] }} {{ t('post.min_read') }}</span>
                     {% if post['like_count'] > 0 %}

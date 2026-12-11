@@ -27,8 +27,8 @@
         "@type": "BlogPosting",
         "headline": {{ post['title'] | tojson }},
         "description": {{ meta_description | tojson }},
-        "datePublished": {{ (post['created_at'] | string)[:10] | tojson }},
-        "dateModified": {{ ((post['updated_at'] or post['created_at']) | string)[:10] | tojson }},
+        "datePublished": {{ ((post['published_at'] or post['created_at']) | string)[:10] | tojson }},
+        "dateModified": {{ ((post['updated_at'] or post['published_at'] or post['created_at']) | string)[:10] | tojson }},
         "mainEntityOfPage": {
             "@type": "WebPage",
             "@id": {{ blog_url(user, '/' ~ post['slug'], external=True) | tojson }}
@@ -79,7 +79,7 @@
         <div class="post-meta">
             <a href="{{ blog_url(user) }}">@{{ user['username'] }}</a>
             <span class="dot">&middot;</span>
-            <span>{{ post['created_at'] | tanggal }}</span>
+            <span>{{ (post['published_at'] or post['created_at']) | tanggal }}</span>
             <span class="dot">&middot;</span>
             <span>{{ post['reading_time'] }} {{ t('post.min_read') }}</span>
             {% if is_preview %}
@@ -204,7 +204,7 @@
                     </a>
                 </h3>
                 <div class="meta">
-                    <span>{{ op['created_at'] | waktu_relatif }}</span>
+                    <span>{{ (op['published_at'] or op['created_at']) | waktu_relatif }}</span>
                     <span class="dot">&middot;</span>
                     <span>{{ op['reading_time'] }} {{ t('post.min_read') }}</span>
                     {% if op['like_count'] > 0 %}

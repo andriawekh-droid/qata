@@ -86,7 +86,7 @@ def index():
            LEFT JOIN likes l ON p.id = l.post_id
            WHERE p.status = 'published' AND u.is_active = 1 AND u.username != 'docs'
            GROUP BY p.id
-           ORDER BY p.created_at DESC
+           ORDER BY COALESCE(p.published_at, p.created_at) DESC
            LIMIT 3'''
     ).fetchall()
 
@@ -99,7 +99,7 @@ def index():
            LEFT JOIN likes l ON p.id = l.post_id
            WHERE p.status = 'published' AND u.is_active = 1 AND u.username != 'docs'
            GROUP BY p.id
-           ORDER BY like_count DESC, p.created_at DESC
+           ORDER BY like_count DESC, COALESCE(p.published_at, p.created_at) DESC
            LIMIT 3'''
     ).fetchall()
 
@@ -188,7 +188,7 @@ def explore():
             f'''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
                       COUNT(DISTINCT l.id) as like_count
                {base_from}
-               ORDER BY p.created_at DESC
+               ORDER BY COALESCE(p.published_at, p.created_at) DESC
                LIMIT ? OFFSET ?''',
             (per_page, offset)
         ).fetchall()
@@ -206,7 +206,7 @@ def explore():
             f'''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
                       COUNT(DISTINCT l.id) as like_count
                {base_from}
-               ORDER BY like_count DESC, p.created_at DESC
+               ORDER BY like_count DESC, COALESCE(p.published_at, p.created_at) DESC
                LIMIT ? OFFSET ?''',
             (per_page, offset)
         ).fetchall()
@@ -268,7 +268,7 @@ def user_blog(username):
            LEFT JOIN likes l ON p.id = l.post_id
            WHERE p.user_id = ? AND p.status = 'published'
            GROUP BY p.id
-           ORDER BY p.created_at DESC
+           ORDER BY COALESCE(p.published_at, p.created_at) DESC
            LIMIT 3''',
         (user['id'],)
     ).fetchall()
@@ -280,7 +280,7 @@ def user_blog(username):
            LEFT JOIN likes l ON p.id = l.post_id
            WHERE p.user_id = ? AND p.status = 'published'
            GROUP BY p.id
-           ORDER BY like_count DESC, p.created_at DESC
+           ORDER BY like_count DESC, COALESCE(p.published_at, p.created_at) DESC
            LIMIT 3''',
         (user['id'],)
     ).fetchall()
@@ -332,14 +332,14 @@ def user_archive(username):
            LEFT JOIN likes l ON p.id = l.post_id
            WHERE p.user_id = ? AND p.status = 'published'
            GROUP BY p.id
-           ORDER BY p.created_at DESC''',
+           ORDER BY COALESCE(p.published_at, p.created_at) DESC''',
         (user['id'],)
     ).fetchall()
 
     # Kelompokkan per tahun
     archive = {}
     for post in posts:
-        year = str(post['created_at'])[:4]
+        year = str(post['published_at'] or post['created_at'])[:4]
         if year not in archive:
             archive[year] = []
         archive[year].append(post)
@@ -489,13 +489,13 @@ def post_detail(username, slug):
 
     # Ambil hingga 3 tulisan lain dari penulis ini untuk internal linking
     other_posts = db.execute(
-        '''SELECT p.title, p.slug, p.created_at, p.reading_time,
+        '''SELECT p.title, p.slug, p.created_at, p.published_at, p.reading_time,
                   COUNT(DISTINCT l.id) as like_count
            FROM posts p
            LEFT JOIN likes l ON p.id = l.post_id
            WHERE p.user_id = ? AND p.id != ? AND p.status = 'published'
            GROUP BY p.id
-           ORDER BY p.created_at DESC
+           ORDER BY COALESCE(p.published_at, p.created_at) DESC
            LIMIT 3''',
         (user['id'], post['id'])
     ).fetchall()
@@ -572,7 +572,7 @@ def user_rss(username):
     posts = db.execute(
         '''SELECT * FROM posts
            WHERE user_id = ? AND status = 'published'
-           ORDER BY created_at DESC
+           ORDER BY COALESCE(published_at, created_at) DESC
            LIMIT 20''',
         (user['id'],)
     ).fetchall()
@@ -592,7 +592,7 @@ def user_rss(username):
         post_url = f"{blog_url_root}/{post['slug']}"
         title = str(post['title']).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
         desc = str(post['content_html'] or '').replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-        pub_date = str(post['created_at'])[:19]
+        pub_date = str(post['published_at'] or post['created_at'])[:19]
 
         items += f'''
         <item>

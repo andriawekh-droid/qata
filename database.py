@@ -58,6 +58,7 @@ def init_db():
             content_html TEXT,
             reading_time INTEGER DEFAULT 1,
             status TEXT DEFAULT 'draft',
+            published_at TIMESTAMP,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users (id),
@@ -216,6 +217,15 @@ def init_db():
         db.execute("ALTER TABLE payments ADD COLUMN currency TEXT NOT NULL DEFAULT 'IDR'")
         db.commit()
 
+    # Migrasi kolom published_at pada posts jika belum ada
+    post_cols = [c['name'] for c in db.execute("PRAGMA table_info(posts)").fetchall()]
+    if 'published_at' not in post_cols:
+        db.execute("ALTER TABLE posts ADD COLUMN published_at TIMESTAMP")
+        db.execute(
+            "UPDATE posts SET published_at = created_at WHERE status = 'published' AND published_at IS NULL"
+        )
+        db.commit()
+
     # Isi default site_settings (ID & EN) bila belum ada tanpa menimpa pengaturan existing
     default_settings = [
         ('landing_title', 'Tempat tenang untuk menulis dan dibaca.'),
@@ -297,18 +307,18 @@ def update_sitemap(app=None):
 
     # Tulisan yang terbit
     posts = db.execute('''
-        SELECT p.slug, p.updated_at, p.created_at, u.username, u.is_premium, u.is_admin
+        SELECT p.slug, p.updated_at, p.published_at, p.created_at, u.username, u.is_premium, u.is_admin
         FROM posts p
         JOIN users u ON p.user_id = u.id
         WHERE p.status = 'published' AND u.is_active = 1
-        ORDER BY p.created_at DESC
+        ORDER BY COALESCE(p.published_at, p.created_at) DESC
     ''').fetchall()
     for p in posts:
         uname = p['username']
         is_prem = bool(p['is_premium'] or p['is_admin'])
         ub = user_base(uname, is_prem)
         slug = p['slug']
-        tgl = str(p['updated_at'] or p['created_at'] or '')[:10]
+        tgl = str(p['updated_at'] or p['published_at'] or p['created_at'] or '')[:10]
         lastmod = f'<lastmod>{tgl}</lastmod>' if tgl else ''
         xml_lines.append(f'  <url><loc>{ub}/{slug}</loc>{lastmod}<changefreq>monthly</changefreq><priority>0.9</priority></url>')
 
