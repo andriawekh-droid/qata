@@ -45,6 +45,7 @@
         <div class="analytics-header">
             <h2>{{ t('sys.analytics_heading') }}</h2>
             <div class="analytics-ranges">
+                <a href="{{ url_for('dashboard.sistem', range='today') }}#qata" class="analytics-range-btn {% if analytics.range == 'today' %}active{% endif %}">{{ t('sys.range_today') }}</a>
                 <a href="{{ url_for('dashboard.sistem', range='7d') }}#qata" class="analytics-range-btn {% if analytics.range == '7d' %}active{% endif %}">{{ t('sys.range_7d') }}</a>
                 <a href="{{ url_for('dashboard.sistem', range='30d') }}#qata" class="analytics-range-btn {% if analytics.range == '30d' %}active{% endif %}">{{ t('sys.range_30d') }}</a>
                 <a href="{{ url_for('dashboard.sistem', range='all') }}#qata" class="analytics-range-btn {% if analytics.range == 'all' %}active{% endif %}">{{ t('sys.range_all') }}</a>
@@ -64,6 +65,7 @@
         </div>
 
         {% if analytics.period_views > 0 %}
+        {% if analytics.daily_trend %}
         <div class="analytics-box">
             <h3>{{ t('sys.trend_heading') }}</h3>
             <div class="analytics-chart" role="img" aria-label="{{ t('sys.trend_heading') }}">
@@ -77,6 +79,7 @@
                 {% endfor %}
             </div>
         </div>
+        {% endif %}
 
         {% macro render_page_row(item) %}
         <div class="analytics-row">

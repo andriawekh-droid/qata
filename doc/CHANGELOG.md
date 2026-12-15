@@ -6,6 +6,16 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
+## 2026-12-15
+
+### Ditambahkan
+- **Filter "Hari Ini" (`today`) pada Trafik & Analitik**: Menambahkan opsi rentang `Hari Ini` (`Today`) di bagian Trafik & Analitik pada `/dashboard/sistem` (`analytics.py`, `i18n.py`, `templates/dashboard/sistem.html`, `static/style.css` + `style.css?v=32`) yang memfilter seluruh statistik di bawahnya (ringkasan kunjungan, halaman & postingan terpopuler, sumber klik, negara pengunjung, dan perangkat) khusus untuk hari ini (WIB) serta menyembunyikan grafik tren harian saat mode 1 hari dipilih.
+
+### Diubah
+- **Perpanjangan masa simpan sesi login browser**: Mengubah masa simpan sesi login dari *session-only cookie* (habis saat browser ditutup) menjadi **30 hari (*sliding*)** melalui `session.permanent = True`, `login_user(user, remember=True)`, `PERMANENT_SESSION_LIFETIME`, `REMEMBER_COOKIE_DURATION`, dan `REMEMBER_COOKIE_REFRESH_EACH_REQUEST` di `app.py` dan `auth.py` agar pengguna tidak perlu login berulang kali dalam sehari.
+
+---
+
 ## 2026-12-11
 
 ### Ditambahkan

@@ -1,6 +1,7 @@
 import os
 import secrets
 import sqlite3
+from datetime import timedelta
 from urllib.parse import urlsplit
 from flask import Flask, send_from_directory, g, request, url_for, redirect, flash
 from flask_login import LoginManager, current_user
@@ -99,9 +100,12 @@ app.config.from_mapping(
     SESSION_COOKIE_NAME='qata_session',
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
+    PERMANENT_SESSION_LIFETIME=timedelta(days=30),
     REMEMBER_COOKIE_NAME='qata_remember',
     REMEMBER_COOKIE_HTTPONLY=True,
     REMEMBER_COOKIE_SAMESITE='Lax',
+    REMEMBER_COOKIE_DURATION=timedelta(days=30),
+    REMEMBER_COOKIE_REFRESH_EACH_REQUEST=True,
     TURNSTILE_SITE_KEY=os.environ.get('TURNSTILE_SITE_KEY', '').strip(),
     TURNSTILE_SECRET_KEY=os.environ.get('TURNSTILE_SECRET_KEY', '').strip(),
     TURNSTILE_HOSTNAMES=os.environ.get('TURNSTILE_HOSTNAMES', '').strip(),

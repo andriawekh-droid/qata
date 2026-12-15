@@ -199,24 +199,34 @@ def _compute_share_and_bar(rows, total_views):
 
 
 def get_global_analytics(db, range_key='30d', lang='id'):
-    """Aggregate global admin analytics for 7d, 30d, or all time."""
-    if range_key not in ('7d', '30d', 'all'):
+    """Aggregate global admin analytics for today, 7d, 30d, or all time."""
+    if range_key not in ('today', '7d', '30d', 'all'):
         range_key = '30d'
 
     today = datetime.now(WIB).date()
     today_str = today.isoformat()
-    if range_key == '7d':
+    if range_key == 'today':
+        where_clause = 'WHERE day = ?'
+        ap_where = 'WHERE ap.day = ?'
+        where_params = (today_str,)
+        trend_days = 0
+    elif range_key == '7d':
         start_day = (today - timedelta(days=6)).isoformat()
+        where_clause = 'WHERE day >= ?'
+        ap_where = 'WHERE ap.day >= ?'
+        where_params = (start_day,)
         trend_days = 7
     elif range_key == '30d':
         start_day = (today - timedelta(days=29)).isoformat()
+        where_clause = 'WHERE day >= ?'
+        ap_where = 'WHERE ap.day >= ?'
+        where_params = (start_day,)
         trend_days = 30
     else:
-        start_day = None
+        where_clause = ''
+        ap_where = ''
+        where_params = ()
         trend_days = 30
-
-    where_clause = 'WHERE day >= ?' if start_day else ''
-    where_params = (start_day,) if start_day else ()
 
     today_row = db.execute(
         'SELECT COALESCE(SUM(views), 0) AS total FROM analytics_daily_pages WHERE day = ?',
@@ -230,34 +240,34 @@ def get_global_analytics(db, range_key='30d', lang='id'):
     ).fetchone()
     period_views = int(period_row['total'] or 0)
 
-    trend_start = (today - timedelta(days=trend_days - 1)).isoformat()
-    trend_rows = db.execute(
-        '''SELECT day, COALESCE(SUM(views), 0) AS views
-           FROM analytics_daily_pages
-           WHERE day >= ?
-           GROUP BY day
-           ORDER BY day ASC''',
-        (trend_start,),
-    ).fetchall()
-    trend_map = {r['day']: int(r['views'] or 0) for r in trend_rows}
-
     daily_trend = []
-    max_trend = max(trend_map.values()) if trend_map else 0
-    for offset in range(trend_days - 1, -1, -1):
-        d_obj = today - timedelta(days=offset)
-        d_iso = d_obj.isoformat()
-        v = trend_map.get(d_iso, 0)
-        pct = round((v * 100) / max_trend) if max_trend > 0 else 0
-        if v > 0 and pct < 4:
-            pct = 4
-        daily_trend.append({
-            'day': d_iso,
-            'label': d_obj.strftime('%d/%m'),
-            'views': v,
-            'pct': pct,
-        })
+    if trend_days > 0:
+        trend_start = (today - timedelta(days=trend_days - 1)).isoformat()
+        trend_rows = db.execute(
+            '''SELECT day, COALESCE(SUM(views), 0) AS views
+               FROM analytics_daily_pages
+               WHERE day >= ?
+               GROUP BY day
+               ORDER BY day ASC''',
+            (trend_start,),
+        ).fetchall()
+        trend_map = {r['day']: int(r['views'] or 0) for r in trend_rows}
 
-    ap_where = 'WHERE ap.day >= ?' if start_day else ''
+        max_trend = max(trend_map.values()) if trend_map else 0
+        for offset in range(trend_days - 1, -1, -1):
+            d_obj = today - timedelta(days=offset)
+            d_iso = d_obj.isoformat()
+            v = trend_map.get(d_iso, 0)
+            pct = round((v * 100) / max_trend) if max_trend > 0 else 0
+            if v > 0 and pct < 4:
+                pct = 4
+            daily_trend.append({
+                'day': d_iso,
+                'label': d_obj.strftime('%d/%m'),
+                'views': v,
+                'pct': pct,
+            })
+
     top_pages_raw = db.execute(
         f'''SELECT ap.path, ap.page_type, MAX(ap.post_id) AS post_id,
                    SUM(ap.views) AS views, p.title AS post_title

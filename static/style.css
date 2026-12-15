@@ -1350,6 +1350,7 @@ td.post-actions { display: table-cell; white-space: nowrap; }
 }
 .analytics-ranges {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.4rem;
 }
 .analytics-range-btn {

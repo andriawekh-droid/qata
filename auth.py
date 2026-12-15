@@ -407,7 +407,8 @@ def login():
 
             user = _user_from_row(row)
             session.clear()
-            login_user(user)
+            session.permanent = True
+            login_user(user, remember=True)
             return redirect(url_for('dashboard.index'))
 
         # Catat login gagal
@@ -425,7 +426,8 @@ def login():
 @auth_bp.route('/keluar')
 @login_required
 def logout():
-    logout_user()
     session.clear()
+    session.permanent = False
+    logout_user()
     flash(t('auth.msg_logout_ok'), 'sukses')
     return redirect(url_for('auth.login'))
