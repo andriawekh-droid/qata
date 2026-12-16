@@ -92,7 +92,13 @@ def render_markdown(content):
     markdown = mistune.create_markdown(
         plugins=['strikethrough', 'table']
     )
-    return markdown(content)
+    html = markdown(content)
+    return re.sub(
+        r'<table>(.*?)</table>',
+        r'<div class="table-responsive" tabindex="0" role="region" aria-label="Tabel"><table>\1</table></div>',
+        html,
+        flags=re.DOTALL,
+    )
 
 def _html_has_image(html):
     return bool(html and re.search(r'<img\b', html, re.IGNORECASE))

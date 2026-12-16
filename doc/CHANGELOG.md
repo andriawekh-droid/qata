@@ -11,6 +11,9 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 ### Ditambahkan
 - **Impor & Ekspor Markdown untuk Penulis**: Menambahkan halaman `/dashboard/impor-ekspor` beserta modul `markdown_io.py`, rute di `dashboard.py`, template `templates/dashboard/impor_ekspor.html`, tautan menu di dashboard penulis, dan terjemahan ID/EN di `i18n.py`. Penulis kini dapat mengunggah 1 file `.md`/`.markdown` atau arsip `.zip` (hingga 100 file) untuk mengimpor tulisan beserta metadata frontmatter YAML (`title`, `slug`, `date`/`published_at`, atau fallback heading `# Judul` / nama file) dengan opsi status draf/terbit serta penegakan izin gambar, maupun mengunduh seluruh tulisan miliknya dalam satu arsip `.zip` berisi file `.md` ber-frontmatter.
 
+### Diperbaiki
+- **Tampilan & responsivitas tabel Markdown di artikel**: Menambahkan gaya tabel khusus di bawah `.post-content` dan `.article-body` pada `static/style.css` (dinaikkan ke `style.css?v=33` di `templates/base.html` dan `templates/landing.html`) agar tabel memakai font sans-serif yang rapi, lebar kolom pertama minimum, header berwarna lembut sesuai variabel tema, garis batas halus, serta `word-break: normal` agar kata di kolom sempit tidak terpotong di tengah. Fungsi `render_markdown()` di `dashboard.py` dan `public.py` kini juga membungkus tabel dengan `<div class="table-responsive" tabindex="0" role="region" aria-label="Tabel">` agar dapat digulir horizontal dengan nyaman dan aksesibel di layar kecil.
+
 ---
 
 ## 2026-12-15

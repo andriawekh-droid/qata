@@ -566,6 +566,89 @@ article.post-full h1,
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
+.post-content .table-responsive,
+.article-body .table-responsive {
+    margin: 1.8rem 0;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+.post-content .table-responsive:focus-visible,
+.article-body .table-responsive:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.post-content table,
+.article-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.8rem 0;
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    word-break: normal;
+    overflow-wrap: break-word;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.post-content .table-responsive table,
+.article-body .table-responsive table {
+    margin: 0;
+    border-top: none;
+    border-bottom: none;
+}
+
+.post-content th,
+.post-content td,
+.article-body th,
+.article-body td {
+    padding: 0.72rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+    text-align: left;
+}
+
+.post-content thead th,
+.article-body thead th {
+    font-weight: 600;
+    font-size: 0.84rem;
+    color: var(--ink-soft);
+    background: var(--paper-raised);
+    border-bottom: 1.5px solid var(--line);
+    white-space: nowrap;
+}
+
+.post-content tbody tr:last-child td,
+.post-content tbody tr:last-child th,
+.article-body tbody tr:last-child td,
+.article-body tbody tr:last-child th {
+    border-bottom: none;
+}
+
+.post-content tbody tr:hover,
+.article-body tbody tr:hover {
+    background: var(--paper-raised);
+}
+
+.post-content td:first-child,
+.post-content th:first-child,
+.article-body td:first-child,
+.article-body th:first-child {
+    min-width: 8.5rem;
+}
+
+.post-content table code,
+.article-body table code {
+    font-size: 0.84em;
+    padding: 0.1em 0.35em;
+    white-space: nowrap;
+}
+
 /* Social Share Section */
 .post-share {
     margin-top: 36px;
@@ -1530,6 +1613,32 @@ td.post-actions { display: table-cell; white-space: nowrap; }
     .analytics-cols {
         grid-template-columns: 1fr;
         gap: 0;
+    }
+
+    .post-content > table,
+    .article-body > table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .post-content table,
+    .article-body table {
+        font-size: 0.86rem;
+    }
+
+    .post-content th,
+    .post-content td,
+    .article-body th,
+    .article-body td {
+        padding: 0.55rem 0.7rem;
+    }
+
+    .post-content td:first-child,
+    .post-content th:first-child,
+    .article-body td:first-child,
+    .article-body th:first-child {
+        min-width: 7rem;
     }
 }
 

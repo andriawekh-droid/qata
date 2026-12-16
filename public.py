@@ -9,7 +9,13 @@ from themes import resolve_theme
 
 def render_markdown(content):
     markdown = mistune.create_markdown(plugins=['strikethrough', 'table'])
-    return markdown(content)
+    html = markdown(content)
+    return re.sub(
+        r'<table>(.*?)</table>',
+        r'<div class="table-responsive" tabindex="0" role="region" aria-label="Tabel"><table>\1</table></div>',
+        html,
+        flags=re.DOTALL,
+    )
 
 def extract_excerpt(text, max_len=140):
     if not text:
