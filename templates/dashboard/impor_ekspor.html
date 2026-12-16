@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t('io.title') }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1>{{ t('io.heading') }}</h1>
+</div>
+
+<section class="post-list">
+    <h2>{{ t('io.import_heading') }}</h2>
+    <p>{{ t('io.import_desc') }}</p>
+
+    <form method="POST" action="{{ url_for('dashboard.import_markdown') }}" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="import_file">{{ t('io.import_file_label') }}</label>
+            <input type="file" id="import_file" name="file" accept=".md,.markdown,.zip" required>
+            <small>{{ t('io.import_file_hint') }}</small>
+        </div>
+
+        <div class="form-group">
+            <label for="import_status">{{ t('io.import_status_label') }}</label>
+            <select id="import_status" name="import_status">
+                <option value="draft" selected>{{ t('io.import_status_draft') }}</option>
+                <option value="published">{{ t('io.import_status_published') }}</option>
+            </select>
+        </div>
+
+        <div class="sistem-backup-actions">
+            <button type="submit" class="btn">{{ t('io.import_btn') }}</button>
+        </div>
+    </form>
+
+    <p class="sistem-backup-note">{{ t('io.import_format_note') }}</p>
+</section>
+
+<section class="post-list">
+    <h2>{{ t('io.export_heading') }}</h2>
+    <p>{{ t('io.export_desc') }}</p>
+
+    <div class="sistem-grid">
+        <div class="sistem-card">
+            <span class="sistem-label">{{ t('io.export_total_label') }}</span>
+            <span class="sistem-value">{{ total_posts }}</span>
+        </div>
+        <div class="sistem-card">
+            <span class="sistem-label">{{ t('io.export_published_label') }}</span>
+            <span class="sistem-value">{{ published_count }}</span>
+        </div>
+        <div class="sistem-card">
+            <span class="sistem-label">{{ t('io.export_draft_label') }}</span>
+            <span class="sistem-value">{{ draft_count }}</span>
+        </div>
+    </div>
+
+    {% if total_posts > 0 %}
+    <form method="POST" action="{{ url_for('dashboard.export_markdown') }}">
+        <button type="submit" class="btn btn-secondary">{{ t('io.export_btn') }}</button>
+    </form>
+    {% else %}
+    <p class="sistem-backup-note">{{ t('io.export_empty_note') }}</p>
+    {% endif %}
+</section>
+
+<section class="dashboard-nav">
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">{{ t('io.back_dash') }}</a>
+</section>
+{% endblock %}

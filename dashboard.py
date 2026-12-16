@@ -18,6 +18,13 @@ from analytics import get_global_analytics
 from auth import get_registration_mode, MODE_VALID, PASSWORD_MIN, PASSWORD_MAX_BYTES
 from i18n import t, get_lang, WIB
 from themes import THEMES, VALID_THEMES, get_theme, resolve_theme
+from markdown_io import (
+    MAX_IMPORT_UPLOAD_SIZE,
+    parse_markdown_document,
+    extract_markdown_sources,
+    format_markdown_export,
+    build_export_filename,
+)
 
 dashboard_bp = Blueprint('dashboard', __name__, url_prefix='/dashboard')
 
@@ -1490,3 +1497,188 @@ def preview_theme(theme_id):
         is_theme_preview=True,
         preview_theme_info=get_theme(theme_id),
     )
+
+
+def _unique_slug_for_user(existing_slugs, raw_slug, title):
+    base = generate_slug(raw_slug) if raw_slug else generate_slug(title)
+    if not base:
+        base = f'post-{secrets.token_hex(4)}'
+    slug = base
+    counter = 2
+    while slug in existing_slugs:
+        slug = f'{base}-{counter}'
+        counter += 1
+    existing_slugs.add(slug)
+    return slug
+
+
+@dashboard_bp.route('/impor-ekspor')
+@login_required
+def import_export():
+    db = get_db()
+    row = db.execute(
+        '''SELECT COUNT(*) as total,
+                  SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) as published_count,
+                  SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) as draft_count
+           FROM posts WHERE user_id = ?''',
+        (current_user.id,)
+    ).fetchone()
+    total_posts = (row['total'] or 0) if row else 0
+    published_count = (row['published_count'] or 0) if row else 0
+    draft_count = (row['draft_count'] or 0) if row else 0
+
+    return render_template(
+        'dashboard/impor_ekspor.html',
+        total_posts=total_posts,
+        published_count=published_count,
+        draft_count=draft_count,
+    )
+
+
+@dashboard_bp.route('/impor-ekspor/impor', methods=['POST'])
+@login_required
+def import_markdown():
+    uploaded = request.files.get('file')
+    import_status = request.form.get('import_status', 'draft')
+    if import_status not in ('draft', 'published'):
+        import_status = 'draft'
+
+    if not uploaded or not uploaded.filename:
+        flash(t('io.err_no_file'), 'error')
+        return redirect(url_for('dashboard.import_export'))
+
+    file_bytes = uploaded.read(MAX_IMPORT_UPLOAD_SIZE + 1)
+    if len(file_bytes) > MAX_IMPORT_UPLOAD_SIZE:
+        flash(t('io.err_too_large'), 'error')
+        return redirect(url_for('dashboard.import_export'))
+
+    error_key_map = {
+        'unsupported_ext': 'io.err_unsupported',
+        'invalid_zip': 'io.err_invalid_zip',
+        'too_large': 'io.err_too_large',
+        'too_many_files': 'io.err_too_many_files',
+    }
+    try:
+        sources = extract_markdown_sources(uploaded.filename, file_bytes)
+    except ValueError as exc:
+        flash(t(error_key_map.get(str(exc), 'io.err_unsupported')), 'error')
+        return redirect(url_for('dashboard.import_export'))
+
+    if not sources:
+        flash(t('io.err_no_md_found'), 'error')
+        return redirect(url_for('dashboard.import_export'))
+
+    db = get_db()
+    can_image = user_can_upload_image(db, current_user)
+    existing_slugs = {
+        r['slug']
+        for r in db.execute('SELECT slug FROM posts WHERE user_id = ?', (current_user.id,)).fetchall()
+    }
+
+    imported_count = 0
+    skipped_empty = 0
+    skipped_image = 0
+
+    for fname, raw_text in sources:
+        doc = parse_markdown_document(raw_text, fallback_filename=fname)
+        if not doc['title'] or not doc['content']:
+            skipped_empty += 1
+            continue
+
+        content_html = render_markdown(doc['content'])
+        if not can_image and _html_has_image(content_html):
+            skipped_image += 1
+            continue
+
+        slug = _unique_slug_for_user(existing_slugs, doc['slug'], doc['title'])
+        reading_time = hitung_waktu_baca(doc['content'])
+
+        if import_status == 'published':
+            if doc['date']:
+                db.execute(
+                    '''INSERT INTO posts (user_id, title, slug, content, content_html, reading_time, status, published_at, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, 'published', ?, ?)''',
+                    (current_user.id, doc['title'], slug, doc['content'], content_html, reading_time, doc['date'], doc['date'])
+                )
+            else:
+                db.execute(
+                    '''INSERT INTO posts (user_id, title, slug, content, content_html, reading_time, status, published_at)
+                       VALUES (?, ?, ?, ?, ?, ?, 'published', CURRENT_TIMESTAMP)''',
+                    (current_user.id, doc['title'], slug, doc['content'], content_html, reading_time)
+                )
+        else:
+            if doc['date']:
+                db.execute(
+                    '''INSERT INTO posts (user_id, title, slug, content, content_html, reading_time, status, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, 'draft', ?)''',
+                    (current_user.id, doc['title'], slug, doc['content'], content_html, reading_time, doc['date'])
+                )
+            else:
+                db.execute(
+                    '''INSERT INTO posts (user_id, title, slug, content, content_html, reading_time, status)
+                       VALUES (?, ?, ?, ?, ?, ?, 'draft')''',
+                    (current_user.id, doc['title'], slug, doc['content'], content_html, reading_time)
+                )
+
+        imported_count += 1
+
+    if imported_count > 0:
+        db.commit()
+        if import_status == 'published':
+            update_sitemap()
+
+        parts = [t('io.msg_imported', count=imported_count)]
+        if skipped_empty > 0:
+            parts.append(t('io.msg_skipped_empty', count=skipped_empty))
+        if skipped_image > 0:
+            parts.append(t('io.msg_skipped_image', count=skipped_image))
+        flash(' '.join(parts), 'sukses')
+        return redirect(url_for('dashboard.index'))
+
+    if skipped_image > 0 and skipped_empty == 0:
+        flash(t('io.err_all_skipped_image'), 'error')
+    else:
+        flash(t('io.err_nothing_imported'), 'error')
+    return redirect(url_for('dashboard.import_export'))
+
+
+@dashboard_bp.route('/impor-ekspor/ekspor', methods=['POST'])
+@login_required
+def export_markdown():
+    db = get_db()
+    posts = db.execute(
+        '''SELECT id, title, slug, content, status, published_at, created_at
+           FROM posts
+           WHERE user_id = ?
+           ORDER BY COALESCE(published_at, created_at) DESC, id DESC''',
+        (current_user.id,)
+    ).fetchall()
+
+    if not posts:
+        flash(t('io.err_export_empty'), 'error')
+        return redirect(url_for('dashboard.import_export'))
+
+    tmp_zip = tempfile.NamedTemporaryFile(prefix='qata_export_', suffix='.zip', delete=False)
+    tmp_zip_path = tmp_zip.name
+    tmp_zip.close()
+
+    try:
+        used_names = set()
+        with zipfile.ZipFile(tmp_zip_path, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
+            for post in posts:
+                fname = build_export_filename(post, used_names)
+                md_text = format_markdown_export(post)
+                zf.writestr(fname, md_text.encode('utf-8'))
+    except Exception:
+        _safe_remove(tmp_zip_path)
+        raise
+
+    ts = datetime.now(WIB).strftime('%Y%m%d_%H%M%S')
+    resp = send_file(
+        tmp_zip_path,
+        as_attachment=True,
+        download_name=f'qata_{current_user.username}_{ts}.zip',
+        mimetype='application/zip',
+    )
+    resp.call_on_close(lambda: _safe_remove(tmp_zip_path))
+    return _apply_no_store_headers(resp)

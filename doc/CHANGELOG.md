@@ -6,6 +6,13 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
+## 2026-12-16
+
+### Ditambahkan
+- **Impor & Ekspor Markdown untuk Penulis**: Menambahkan halaman `/dashboard/impor-ekspor` beserta modul `markdown_io.py`, rute di `dashboard.py`, template `templates/dashboard/impor_ekspor.html`, tautan menu di dashboard penulis, dan terjemahan ID/EN di `i18n.py`. Penulis kini dapat mengunggah 1 file `.md`/`.markdown` atau arsip `.zip` (hingga 100 file) untuk mengimpor tulisan beserta metadata frontmatter YAML (`title`, `slug`, `date`/`published_at`, atau fallback heading `# Judul` / nama file) dengan opsi status draf/terbit serta penegakan izin gambar, maupun mengunduh seluruh tulisan miliknya dalam satu arsip `.zip` berisi file `.md` ber-frontmatter.
+
+---
+
 ## 2026-12-15
 
 ### Ditambahkan
