@@ -8,6 +8,9 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ## 2026-12-17
 
+### Dihapus
+- **Folder `promo/` dikeluarkan dari repositori**: Materi animasi iklan (`promo/`) tidak lagi di-track Git dan kini masuk `.gitignore`; berkas tetap ada di komputer lokal. Entri-entri di bawah ini mencatat riwayat pembuatannya.
+
 ### Ditambahkan
 - **Animasi iklan media sosial (9:16, 15 detik)**: Menambahkan folder `promo/` berisi `index.html` (animasi HTML/CSS/JS berbasis garis waktu, memakai font Literata & IBM Plex Sans lokal serta palet 4 tema Qata) dan `render.mjs` (perekam frame via Chrome/Edge + ffmpeg menjadi `qata-iklan-9x16.mp4`, 1080×1920, 30 fps, tanpa audio). Alur: "Internet itu bising" → mengetik Markdown → ganti 4 tema → fitur tanpa iklan/pelacak/RSS/like tanpa akun → logo & ajakan `qata.blog`. Dependensi `node_modules` tidak ikut di-commit.
 
