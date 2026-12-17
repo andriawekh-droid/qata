@@ -6,6 +6,17 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
+## 2026-12-17
+
+### Ditambahkan
+- **Animasi iklan media sosial (9:16, 15 detik)**: Menambahkan folder `promo/` berisi `index.html` (animasi HTML/CSS/JS berbasis garis waktu, memakai font Literata & IBM Plex Sans lokal serta palet 4 tema Qata) dan `render.mjs` (perekam frame via Chrome/Edge + ffmpeg menjadi `qata-iklan-9x16.mp4`, 1080×1920, 30 fps, tanpa audio). Alur: "Internet itu bising" → mengetik Markdown → ganti 4 tema → fitur tanpa iklan/pelacak/RSS/like tanpa akun → logo & ajakan `qata.blog`. Dependensi `node_modules` tidak ikut di-commit.
+
+### Diubah
+- **Audio untuk animasi iklan** (`promo/audio.mjs`, `promo/render.mjs`): menambahkan musik & efek suara hasil sintesis kode (bebas lisensi) yang disinkronkan dengan animasi: ping notifikasi dan dengung tidak nyaman saat adegan "bising", efek *whoosh* saat kartu keluar, ketikan keyboard lembut per karakter, pad akord hangat (Cmaj9 → Am9 → Fmaj7 → Cmaj9), denting saat pergantian tema, nada marimba untuk tiap kartu fitur, dan denting penutup saat logo muncul. `render.mjs` kini menggabungkan `audio.wav` ke video final (AAC) bila berkas audio ada.
+- **Revisi teks & durasi animasi iklan** (`promo/index.html`, `promo/render.mjs`): durasi menjadi 17 detik karena adegan "Internet itu bising." diperpanjang ±2 detik (teks muncul lebih awal dan kartu pengganggu keluar lebih lambat; kartu cookie digeser agar tidak menutupi teks). Teks diganti: "Fokus pada tulisan.", "Tulis dan baca dengan tenang.", kartu fitur "Like tanpa akun" menjadi "Daftar dengan mudah", dan penutup menjadi "Ruang tenang untuk menulis."
+
+---
+
 ## 2026-12-16
 
 ### Ditambahkan

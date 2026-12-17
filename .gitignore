@@ -58,3 +58,8 @@ social
 static/uploads/
 static/sitemap.xml
 
+
+# Promo: dependensi render
+promo/node_modules/
+promo/frames/
+promo/video-tanpa-audio.mp4
