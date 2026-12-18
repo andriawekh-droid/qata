@@ -1,8 +1,11 @@
 {% extends 'landing.html' %}
 
-{% block title %}{{ t('explore.title') }}{% endblock %}
+{% block title %}{% if q %}{{ t('search.title_explore', query=q) }}{% else %}{{ t('explore.title') }}{% endif %}{% endblock %}
 
 {% block meta %}
+    {% if q %}
+    <meta name="robots" content="noindex, follow">
+    {% endif %}
     <meta name="description" content="{{ meta_description }}">
     <link rel="canonical" href="{{ url_for('public.explore', _external=True) }}">
     <meta property="og:type" content="website">
@@ -49,18 +52,29 @@
         </div>
     </div>
 
+    <form method="GET" action="{{ url_for('public.explore') }}" class="search-form" role="search">
+        <input type="search" name="q" value="{{ q }}" maxlength="80"
+               placeholder="{{ t('search.placeholder_explore') }}"
+               aria-label="{{ t('search.placeholder_explore') }}"
+               class="search-input">
+        <button type="submit" class="search-btn">{{ t('search.btn') }}</button>
+        {% if q %}
+        <a href="{{ url_for('public.explore') }}" class="search-clear">{{ t('search.clear') }}</a>
+        {% endif %}
+    </form>
+
     <div class="explore-tabs">
-        <a href="{{ url_for('public.explore', filter='acak') }}" class="tab-item {% if current_filter == 'acak' %}active{% endif %}">
+        <a href="{{ url_for('public.explore', filter='acak') }}" class="tab-item {% if not q and current_filter == 'acak' %}active{% endif %}">
             {{ t('explore.tab_random') }}
         </a>
-        <a href="{{ url_for('public.explore', filter='terbaru') }}" class="tab-item {% if current_filter == 'terbaru' %}active{% endif %}">
+        <a href="{{ url_for('public.explore', filter='terbaru') }}" class="tab-item {% if not q and current_filter == 'terbaru' %}active{% endif %}">
             {{ t('explore.tab_latest') }}
         </a>
-        <a href="{{ url_for('public.explore', filter='populer') }}" class="tab-item {% if current_filter == 'populer' %}active{% endif %}">
+        <a href="{{ url_for('public.explore', filter='populer') }}" class="tab-item {% if not q and current_filter == 'populer' %}active{% endif %}">
             {{ t('explore.tab_popular') }}
         </a>
 
-        {% if current_filter == 'acak' %}
+        {% if not q and current_filter == 'acak' %}
         <a href="{{ url_for('public.explore', filter='acak') }}" class="tab-reload" title="{{ t('explore.shuffle_title') }}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="explore-meta-icon-sm">
                 <polyline points="23 4 23 10 17 10"/>
@@ -73,6 +87,9 @@
 </div>
 
 <div class="post-list explore-list">
+    {% if q %}
+    <p class="search-status">{{ t('search.results_count', count=total_results, query=q) }}</p>
+    {% endif %}
     {% if posts %}
         {% for post in posts %}
         <article class="post-row explore-post-card">
@@ -81,7 +98,9 @@
                     {{ post['title'] }}
                 </a>
             </h3>
-            {% if post['excerpt'] %}
+            {% if post['snippet_html'] %}
+            <p class="explore-excerpt search-snippet">{{ post['snippet_html'] }}</p>
+            {% elif post['excerpt'] %}
             <p class="explore-excerpt">{{ post['excerpt'] }}</p>
             {% endif %}
             <div class="meta">
@@ -109,20 +128,20 @@
         {% if total_pages > 1 %}
         <div class="pagination">
             {% if page > 1 %}
-                <a href="{{ url_for('public.explore', filter=current_filter, page=page-1) }}" class="btn-page">{{ t('pagination.prev') }}</a>
+                <a href="{{ url_for('public.explore', filter=None if q else current_filter, q=q if q else None, page=page-1) }}" class="btn-page">{{ t('pagination.prev') }}</a>
             {% else %}
                 <span class="btn-page disabled">{{ t('pagination.prev') }}</span>
             {% endif %}
             <span class="page-info">{{ t('pagination.info', page=page, total=total_pages) }}</span>
             {% if page < total_pages %}
-                <a href="{{ url_for('public.explore', filter=current_filter, page=page+1) }}" class="btn-page">{{ t('pagination.next') }}</a>
+                <a href="{{ url_for('public.explore', filter=None if q else current_filter, q=q if q else None, page=page+1) }}" class="btn-page">{{ t('pagination.next') }}</a>
             {% else %}
                 <span class="btn-page disabled">{{ t('pagination.next') }}</span>
             {% endif %}
         </div>
         {% endif %}
     {% else %}
-        <p class="empty-state">{{ t('explore.empty') }}</p>
+        <p class="empty-state">{% if q %}{{ t('search.no_results', query=q) }}{% else %}{{ t('explore.empty') }}{% endif %}</p>
     {% endif %}
 </div>
 {% endblock %}

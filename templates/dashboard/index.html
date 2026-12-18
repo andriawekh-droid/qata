@@ -15,6 +15,19 @@
 
 <section class="post-list">
     <h2>{{ t('dash.my_posts') }}</h2>
+    <form method="GET" action="{{ url_for('dashboard.index') }}" class="search-form search-form-compact" role="search">
+        <input type="search" name="q" value="{{ q }}" maxlength="80"
+               placeholder="{{ t('search.placeholder_dash') }}"
+               aria-label="{{ t('search.placeholder_dash') }}"
+               class="search-input">
+        <button type="submit" class="search-btn">{{ t('search.btn') }}</button>
+        {% if q %}
+        <a href="{{ url_for('dashboard.index') }}" class="search-clear">{{ t('search.clear') }}</a>
+        {% endif %}
+    </form>
+    {% if q %}
+    <p class="search-status">{{ t('search.results_count', count=total_posts, query=q) }}</p>
+    {% endif %}
     {% if posts %}
     <div class="table-responsive">
         <table class="post-table">
@@ -66,7 +79,7 @@
         {% if total_pages > 1 %}
         <div class="pagination">
             {% if page > 1 %}
-                <a href="{{ url_for('dashboard.index', page=page-1) }}" class="btn-page">{{ t('pagination.prev') }}</a>
+                <a href="{{ url_for('dashboard.index', page=page-1, q=q if q else None) }}" class="btn-page">{{ t('pagination.prev') }}</a>
             {% else %}
                 <span class="btn-page disabled">{{ t('pagination.prev') }}</span>
             {% endif %}
@@ -74,14 +87,18 @@
             <span class="page-info">{{ t('pagination.info', page=page, total=total_pages) }}</span>
 
             {% if page < total_pages %}
-                <a href="{{ url_for('dashboard.index', page=page+1) }}" class="btn-page">{{ t('pagination.next') }}</a>
+                <a href="{{ url_for('dashboard.index', page=page+1, q=q if q else None) }}" class="btn-page">{{ t('pagination.next') }}</a>
             {% else %}
                 <span class="btn-page disabled">{{ t('pagination.next') }}</span>
             {% endif %}
         </div>
         {% endif %}
     {% else %}
+        {% if q %}
+        <p class="empty-state">{{ t('search.no_results', query=q) }}</p>
+        {% else %}
         <p class="empty-state">{{ t('dash.empty_posts') }} <a href="{{ url_for('dashboard.new_post') }}">{{ t('dash.start_writing') }}</a>.</p>
+        {% endif %}
     {% endif %}
 </section>
 

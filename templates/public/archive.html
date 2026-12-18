@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
 {% block meta %}
+{% if q %}
+<meta name="robots" content="noindex, follow">
+{% endif %}
 <meta name="description" content="{{ meta_description }}">
 <link rel="canonical" href="{{ blog_url(user, '/tulisan', external=True) }}">
 <link rel="alternate" type="application/rss+xml" 
@@ -40,7 +43,50 @@
 </div>
 
 <section class="archive">
-    {% if archive %}
+    <form method="GET" action="{{ blog_url(user, '/tulisan') }}" class="search-form search-form-compact" role="search">
+        <input type="search" name="q" value="{{ q }}" maxlength="80"
+               placeholder="{{ t('search.placeholder_blog') }}"
+               aria-label="{{ t('search.placeholder_blog') }}"
+               class="search-input">
+        <button type="submit" class="search-btn">{{ t('search.btn') }}</button>
+        {% if q %}
+        <a href="{{ blog_url(user, '/tulisan') }}" class="search-clear">{{ t('search.clear') }}</a>
+        {% endif %}
+    </form>
+
+    {% if q %}
+        <p class="search-status">{{ t('search.results_count', count=total_results, query=q) }}</p>
+        {% if search_results %}
+            {% for post in search_results %}
+            <article class="post-row explore-post-card">
+                <h3>
+                    <a href="{{ blog_url(user, '/' ~ post['slug']) }}">
+                        {{ post['title'] }}
+                    </a>
+                </h3>
+                {% if post['snippet_html'] %}
+                <p class="explore-excerpt search-snippet">{{ post['snippet_html'] }}</p>
+                {% elif post['excerpt'] %}
+                <p class="explore-excerpt">{{ post['excerpt'] }}</p>
+                {% endif %}
+                <div class="meta">
+                    <span>{{ (post['published_at'] or post['created_at']) | waktu_relatif }}</span>
+                    <span class="dot">&middot;</span>
+                    <span>{{ post['reading_time'] }} {{ t('post.min_read') }}</span>
+                    {% if post['like_count'] > 0 %}
+                    <span class="dot">&middot;</span>
+                    <span class="heart-stat">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.6-9.4-9A5.1 5.1 0 0 1 12 6a5.1 5.1 0 0 1 9.4 5c-2.4 4.4-9.4 9-9.4 9Z"/></svg>
+                        {{ post['like_count'] }}
+                    </span>
+                    {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        {% else %}
+            <p class="empty-state">{{ t('search.no_results', query=q) }}</p>
+        {% endif %}
+    {% elif archive %}
         {% for year, posts in archive.items() %}
         <div class="archive-year">
             <h2 class="archive-year-title">{{ year }}</h2>

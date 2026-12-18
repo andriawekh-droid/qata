@@ -2,7 +2,7 @@ import hashlib
 import re
 import mistune
 from flask import Blueprint, render_template, request, abort, jsonify, Response, redirect, url_for, flash, current_app, g
-from database import get_db
+from database import get_db, normalize_search_query, search_posts_fts, format_search_snippet
 from analytics import record_page_hit
 from i18n import t, get_lang
 from themes import resolve_theme
@@ -162,65 +162,85 @@ def explore():
         page = 1
     per_page = 15
 
-    base_from = '''
-        FROM posts p
-        JOIN users u ON p.user_id = u.id
-        LEFT JOIN likes l ON p.id = l.post_id
-        WHERE p.status = 'published' AND u.is_active = 1 AND u.username != 'docs'
-        GROUP BY p.id
-    '''
+    q = normalize_search_query(request.args.get('q', ''))
+    total_results = None
 
-    total_pages = 1
-    if current_filter == 'acak':
-        # Postingan acak dari para penulis di Qata
-        posts = db.execute(
-            f'''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
-                      COUNT(DISTINCT l.id) as like_count
-               {base_from}
-               ORDER BY RANDOM()
-               LIMIT 20'''
-        ).fetchall()
-    elif current_filter == 'terbaru':
-        count_row = db.execute(
-            f'''SELECT COUNT(*) as total FROM (
-                SELECT p.id {base_from}
-            )'''
-        ).fetchone()
-        total_items = count_row['total'] if count_row else 0
+    if q:
+        posts, total_items = search_posts_fts(
+            db, q,
+            published_only=True,
+            exclude_docs=True,
+            limit=per_page,
+            offset=(page - 1) * per_page,
+        )
+        total_results = total_items
         total_pages = max(1, (total_items + per_page - 1) // per_page)
-        offset = (page - 1) * per_page
+    else:
+        base_from = '''
+            FROM posts p
+            JOIN users u ON p.user_id = u.id
+            LEFT JOIN likes l ON p.id = l.post_id
+            WHERE p.status = 'published' AND u.is_active = 1 AND u.username != 'docs'
+            GROUP BY p.id
+        '''
 
-        posts = db.execute(
-            f'''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
-                      COUNT(DISTINCT l.id) as like_count
-               {base_from}
-               ORDER BY COALESCE(p.published_at, p.created_at) DESC
-               LIMIT ? OFFSET ?''',
-            (per_page, offset)
-        ).fetchall()
-    else:  # populer
-        count_row = db.execute(
-            f'''SELECT COUNT(*) as total FROM (
-                SELECT p.id {base_from}
-            )'''
-        ).fetchone()
-        total_items = count_row['total'] if count_row else 0
-        total_pages = max(1, (total_items + per_page - 1) // per_page)
-        offset = (page - 1) * per_page
+        total_pages = 1
+        if current_filter == 'acak':
+            # Postingan acak dari para penulis di Qata
+            posts = db.execute(
+                f'''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
+                          COUNT(DISTINCT l.id) as like_count
+                   {base_from}
+                   ORDER BY RANDOM()
+                   LIMIT 20'''
+            ).fetchall()
+        elif current_filter == 'terbaru':
+            count_row = db.execute(
+                f'''SELECT COUNT(*) as total FROM (
+                    SELECT p.id {base_from}
+                )'''
+            ).fetchone()
+            total_items = count_row['total'] if count_row else 0
+            total_pages = max(1, (total_items + per_page - 1) // per_page)
+            offset = (page - 1) * per_page
 
-        posts = db.execute(
-            f'''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
-                      COUNT(DISTINCT l.id) as like_count
-               {base_from}
-               ORDER BY like_count DESC, COALESCE(p.published_at, p.created_at) DESC
-               LIMIT ? OFFSET ?''',
-            (per_page, offset)
-        ).fetchall()
+            posts = db.execute(
+                f'''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
+                          COUNT(DISTINCT l.id) as like_count
+                   {base_from}
+                   ORDER BY COALESCE(p.published_at, p.created_at) DESC
+                   LIMIT ? OFFSET ?''',
+                (per_page, offset)
+            ).fetchall()
+        else:  # populer
+            count_row = db.execute(
+                f'''SELECT COUNT(*) as total FROM (
+                    SELECT p.id {base_from}
+                )'''
+            ).fetchone()
+            total_items = count_row['total'] if count_row else 0
+            total_pages = max(1, (total_items + per_page - 1) // per_page)
+            offset = (page - 1) * per_page
+
+            posts = db.execute(
+                f'''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
+                          COUNT(DISTINCT l.id) as like_count
+                   {base_from}
+                   ORDER BY like_count DESC, COALESCE(p.published_at, p.created_at) DESC
+                   LIMIT ? OFFSET ?''',
+                (per_page, offset)
+            ).fetchall()
 
     posts_data = []
     for p in posts:
         item = dict(p)
-        item['excerpt'] = extract_excerpt(p['content'] if 'content' in p.keys() else '')
+        keys = p.keys()
+        if q and 'match_snippet' in keys and p['match_snippet'] and '[[H]]' in p['match_snippet']:
+            item['snippet_html'] = format_search_snippet(p['match_snippet'])
+            item['excerpt'] = ''
+        else:
+            item['snippet_html'] = None
+            item['excerpt'] = extract_excerpt(p['content'] if 'content' in keys else '')
         posts_data.append(item)
 
     record_page_hit(db, '/jelajahi', 'explore')
@@ -231,6 +251,8 @@ def explore():
         current_filter=current_filter,
         page=page,
         total_pages=total_pages,
+        q=q,
+        total_results=total_results,
         meta_description=t('explore.meta_desc')
     )
 
@@ -332,26 +354,51 @@ def user_archive(username):
     if redir:
         return redir
 
-    posts = db.execute(
-        '''SELECT p.*, COUNT(DISTINCT l.id) as like_count
-           FROM posts p
-           LEFT JOIN likes l ON p.id = l.post_id
-           WHERE p.user_id = ? AND p.status = 'published'
-           GROUP BY p.id
-           ORDER BY COALESCE(p.published_at, p.created_at) DESC''',
-        (user['id'],)
-    ).fetchall()
-
-    # Kelompokkan per tahun
+    q = normalize_search_query(request.args.get('q', ''))
     archive = {}
-    for post in posts:
-        year = str(post['published_at'] or post['created_at'])[:4]
-        if year not in archive:
-            archive[year] = []
-        archive[year].append(post)
+    search_results = None
+    total_results = 0
 
-    # Urutkan tahun terbaru di atas
-    archive = dict(sorted(archive.items(), reverse=True))
+    if q:
+        search_rows, total_results = search_posts_fts(
+            db, q,
+            user_id=user['id'],
+            published_only=True,
+            exclude_docs=False,
+            limit=30,
+            offset=0,
+        )
+        search_results = []
+        for post in search_rows:
+            item = dict(post)
+            keys = post.keys()
+            if 'match_snippet' in keys and post['match_snippet'] and '[[H]]' in post['match_snippet']:
+                item['snippet_html'] = format_search_snippet(post['match_snippet'])
+                item['excerpt'] = ''
+            else:
+                item['snippet_html'] = None
+                item['excerpt'] = extract_excerpt(post['content'] if 'content' in keys else '')
+            search_results.append(item)
+    else:
+        posts = db.execute(
+            '''SELECT p.*, COUNT(DISTINCT l.id) as like_count
+               FROM posts p
+               LEFT JOIN likes l ON p.id = l.post_id
+               WHERE p.user_id = ? AND p.status = 'published'
+               GROUP BY p.id
+               ORDER BY COALESCE(p.published_at, p.created_at) DESC''',
+            (user['id'],)
+        ).fetchall()
+
+        # Kelompokkan per tahun
+        for post in posts:
+            year = str(post['published_at'] or post['created_at'])[:4]
+            if year not in archive:
+                archive[year] = []
+            archive[year].append(post)
+
+        # Urutkan tahun terbaru di atas
+        archive = dict(sorted(archive.items(), reverse=True))
 
     custom_pages = db.execute(
         'SELECT * FROM pages WHERE user_id = ? AND type = ?',
@@ -365,6 +412,9 @@ def user_archive(username):
     return render_template('public/archive.html',
                            user=user,
                            archive=archive,
+                           q=q,
+                           search_results=search_results,
+                           total_results=total_results,
                            custom_pages=custom_pages,
                            meta_description=meta_description,
                            page_theme=resolve_theme(user['theme_preference']))

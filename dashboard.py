@@ -13,7 +13,7 @@ import mistune
 from PIL import Image, ImageOps
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, make_response, jsonify, current_app, send_from_directory, send_file
 from flask_login import login_required, current_user
-from database import get_db, update_sitemap, ensure_user_default_pages
+from database import get_db, update_sitemap, ensure_user_default_pages, normalize_search_query, search_posts_fts
 from analytics import get_global_analytics
 from auth import get_registration_mode, MODE_VALID, PASSWORD_MIN, PASSWORD_MAX_BYTES
 from i18n import t, get_lang, WIB
@@ -118,35 +118,48 @@ def index():
     if page < 1:
         page = 1
     per_page = 5
+    q = normalize_search_query(request.args.get('q', ''))
 
-    total_row = db.execute(
-        'SELECT COUNT(*) as total FROM posts WHERE user_id = ?',
-        (current_user.id,)
-    ).fetchone()
-    total_posts = total_row['total'] if total_row else 0
-    total_pages = max(1, (total_posts + per_page - 1) // per_page)
-    offset = (page - 1) * per_page
+    if q:
+        posts, total_posts = search_posts_fts(
+            db, q,
+            user_id=current_user.id,
+            published_only=False,
+            exclude_docs=False,
+            limit=per_page,
+            offset=(page - 1) * per_page,
+        )
+        total_pages = max(1, (total_posts + per_page - 1) // per_page)
+    else:
+        total_row = db.execute(
+            'SELECT COUNT(*) as total FROM posts WHERE user_id = ?',
+            (current_user.id,)
+        ).fetchone()
+        total_posts = total_row['total'] if total_row else 0
+        total_pages = max(1, (total_posts + per_page - 1) // per_page)
+        offset = (page - 1) * per_page
 
-    posts = db.execute(
-        '''SELECT p.*,
-           COUNT(DISTINCT pv.id) as view_count,
-           COUNT(DISTINCT l.id) as like_count
-           FROM posts p
-           LEFT JOIN page_views pv ON p.id = pv.post_id
-           LEFT JOIN likes l ON p.id = l.post_id
-           WHERE p.user_id = ?
-           GROUP BY p.id
-           ORDER BY COALESCE(p.published_at, p.created_at) DESC
-           LIMIT ? OFFSET ?''',
-        (current_user.id, per_page, offset)
-    ).fetchall()
+        posts = db.execute(
+            '''SELECT p.*,
+               COUNT(DISTINCT pv.id) as view_count,
+               COUNT(DISTINCT l.id) as like_count
+               FROM posts p
+               LEFT JOIN page_views pv ON p.id = pv.post_id
+               LEFT JOIN likes l ON p.id = l.post_id
+               WHERE p.user_id = ?
+               GROUP BY p.id
+               ORDER BY COALESCE(p.published_at, p.created_at) DESC
+               LIMIT ? OFFSET ?''',
+            (current_user.id, per_page, offset)
+        ).fetchall()
 
     return render_template(
         'dashboard/index.html',
         posts=posts,
         page=page,
         total_pages=total_pages,
-        total_posts=total_posts
+        total_posts=total_posts,
+        q=q,
     )
 
 @dashboard_bp.route('/tulisan/baru', methods=['GET', 'POST'])

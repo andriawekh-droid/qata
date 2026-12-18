@@ -1,5 +1,11 @@
+import html
+import re
 import sqlite3
 from flask import current_app, g
+from markupsafe import Markup
+
+MAX_SEARCH_QUERY_LEN = 80
+MAX_SEARCH_TERMS = 8
 
 def get_db():
     if 'db' not in g:
@@ -18,6 +24,9 @@ def close_db(e=None):
 
 def init_db():
     db = get_db()
+    fts_existed = db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='posts_fts'"
+    ).fetchone() is not None
     db.executescript('''
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -214,8 +223,43 @@ def init_db():
 
         CREATE INDEX IF NOT EXISTS idx_pw_reset_attempts_email
             ON password_reset_attempts (email_hash, created_at);
+
+        CREATE VIRTUAL TABLE IF NOT EXISTS posts_fts USING fts5(
+            title,
+            content,
+            content='posts',
+            content_rowid='id',
+            tokenize='unicode61 remove_diacritics 2'
+        );
+
+        CREATE TRIGGER IF NOT EXISTS posts_ai AFTER INSERT ON posts BEGIN
+            INSERT INTO posts_fts(rowid, title, content)
+            VALUES (new.id, new.title, new.content);
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS posts_ad AFTER DELETE ON posts BEGIN
+            INSERT INTO posts_fts(posts_fts, rowid, title, content)
+            VALUES('delete', old.id, old.title, old.content);
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS posts_au AFTER UPDATE OF title, content ON posts BEGIN
+            INSERT INTO posts_fts(posts_fts, rowid, title, content)
+            VALUES('delete', old.id, old.title, old.content);
+            INSERT INTO posts_fts(rowid, title, content)
+            VALUES (new.id, new.title, new.content);
+        END;
     ''')
     db.commit()
+
+    should_rebuild = not fts_existed
+    if not should_rebuild:
+        has_posts = db.execute("SELECT 1 FROM posts LIMIT 1").fetchone() is not None
+        has_fts_docs = db.execute("SELECT 1 FROM posts_fts_docsize LIMIT 1").fetchone() is not None
+        if has_posts and not has_fts_docs:
+            should_rebuild = True
+    if should_rebuild:
+        db.execute("INSERT INTO posts_fts(posts_fts) VALUES('rebuild')")
+        db.commit()
 
     # Migrasi kolom tambahan pada users jika belum ada
     user_cols = [c['name'] for c in db.execute("PRAGMA table_info(users)").fetchall()]
@@ -295,6 +339,89 @@ def ensure_user_default_pages(db, user_id):
 
 def init_app(app):
     app.teardown_appcontext(close_db)
+
+
+def normalize_search_query(raw_query):
+    """Rapikan teks pencarian dan batasi panjangnya."""
+    if not raw_query:
+        return ''
+    cleaned = ' '.join(str(raw_query).split())
+    return cleaned[:MAX_SEARCH_QUERY_LEN].strip()
+
+
+def build_fts_query(raw_query):
+    """Ubah input user menjadi ekspresi FTS5 yang aman dari sintaks error/injeksi."""
+    normalized = normalize_search_query(raw_query)
+    if not normalized:
+        return ''
+    tokens = re.findall(r'\w+', normalized, flags=re.UNICODE)[:MAX_SEARCH_TERMS]
+    if not tokens:
+        return ''
+    return ' '.join(f'"{tok}"*' for tok in tokens)
+
+
+def format_search_snippet(raw_snippet):
+    """Bersihkan snippet Markdown dari FTS5 dan sorot kecocokan secara aman (anti-XSS)."""
+    if not raw_snippet:
+        return Markup('')
+    text = str(raw_snippet)
+    text = re.sub(r'!\[[^\]]*\]\([^)]*\)', '', text)
+    text = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', text)
+    text = re.sub(r'(^|\s)[#>]+(?=\s)', r'\1', text)
+    text = re.sub(r'[*_`~]', '', text)
+    text = ' '.join(text.split())
+    escaped = html.escape(text, quote=False)
+    highlighted = escaped.replace('[[H]]', '<mark>').replace('[[/H]]', '</mark>')
+    return Markup(highlighted)
+
+
+def search_posts_fts(db, raw_query, user_id=None, published_only=True, exclude_docs=False, limit=15, offset=0):
+    """Cari tulisan menggunakan SQLite FTS5 dengan peringkat BM25 dan cuplikan hasil."""
+    fts_query = build_fts_query(raw_query)
+    if not fts_query:
+        return [], 0
+
+    where_clauses = ['posts_fts MATCH ?']
+    params = [fts_query]
+
+    if published_only:
+        where_clauses.append("p.status = 'published'")
+        where_clauses.append('u.is_active = 1')
+    if exclude_docs:
+        where_clauses.append("u.username != 'docs'")
+    if user_id is not None:
+        where_clauses.append('p.user_id = ?')
+        params.append(user_id)
+
+    where_sql = ' AND '.join(where_clauses)
+
+    try:
+        count_row = db.execute(
+            f'''SELECT COUNT(*) AS total
+                FROM posts_fts
+                JOIN posts p ON p.id = posts_fts.rowid
+                JOIN users u ON u.id = p.user_id
+                WHERE {where_sql}''',
+            params,
+        ).fetchone()
+        total = count_row['total'] if count_row else 0
+
+        rows = db.execute(
+            f'''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
+                       (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
+                       (SELECT COUNT(*) FROM page_views pv WHERE pv.post_id = p.id) AS view_count,
+                       snippet(posts_fts, 1, '[[H]]', '[[/H]]', '...', 24) AS match_snippet
+                FROM posts_fts
+                JOIN posts p ON p.id = posts_fts.rowid
+                JOIN users u ON u.id = p.user_id
+                WHERE {where_sql}
+                ORDER BY bm25(posts_fts, 5.0, 1.0), COALESCE(p.published_at, p.created_at) DESC
+                LIMIT ? OFFSET ?''',
+            params + [limit, offset],
+        ).fetchall()
+        return rows, total
+    except sqlite3.OperationalError:
+        return [], 0
 
 def update_sitemap(app=None):
     from flask import current_app

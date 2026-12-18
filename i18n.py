@@ -168,6 +168,14 @@ TRANSLATIONS = {
         'pagination.prev': '← Sebelumnya',
         'pagination.next': 'Berikutnya →',
         'pagination.info': 'Halaman {page} dari {total}',
+        'search.placeholder_explore': 'Cari tulisan atau kata kunci...',
+        'search.placeholder_blog': 'Cari di blog ini...',
+        'search.placeholder_dash': 'Cari judul atau isi tulisan...',
+        'search.btn': 'Cari',
+        'search.clear': 'Atur ulang',
+        'search.results_count': 'Ditemukan {count} hasil untuk "{query}".',
+        'search.no_results': 'Tidak ada tulisan yang cocok dengan "{query}".',
+        'search.title_explore': 'Cari: {query} — Qata',
 
         # Public Blog, Archive, About, Page, Post, 404
         'blog.meta_default': 'Tulisan dan catatan oleh {name} di Qata.',
@@ -775,6 +783,14 @@ TRANSLATIONS = {
         'pagination.prev': '← Previous',
         'pagination.next': 'Next →',
         'pagination.info': 'Page {page} of {total}',
+        'search.placeholder_explore': 'Search posts or keywords...',
+        'search.placeholder_blog': 'Search in this blog...',
+        'search.placeholder_dash': 'Search post titles or content...',
+        'search.btn': 'Search',
+        'search.clear': 'Reset',
+        'search.results_count': 'Found {count} results for "{query}".',
+        'search.no_results': 'No posts matched "{query}".',
+        'search.title_explore': 'Search: {query} — Qata',
 
         # Public Blog, Archive, About, Page, Post, 404
         'blog.meta_default': 'Writing and notes by {name} on Qata.',
