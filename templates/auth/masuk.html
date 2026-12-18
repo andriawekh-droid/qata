@@ -27,6 +27,7 @@
         {% endif %}
         <button type="submit" class="btn">{{ t('auth.login_btn') }}</button>
     </form>
+    <p class="auth-link"><a href="{{ url_for('auth.forgot_password') }}">{{ t('auth.forgot_pw_link') }}</a></p>
     {% if mode == 'open' %}
     <p class="auth-link">{{ t('auth.no_account') }} <a href="{{ url_for('auth.register') }}">{{ t('auth.register_link') }}</a></p>
     {% elif mode == 'invite_only' %}

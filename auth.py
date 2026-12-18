@@ -2,6 +2,7 @@ import hashlib
 import json
 import random
 import re
+import secrets
 import sqlite3
 import time
 import urllib.error
@@ -12,7 +13,8 @@ import bcrypt
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
 from flask_login import login_user, logout_user, login_required, current_user, UserMixin
 from database import get_db, ensure_user_default_pages
-from i18n import t
+from i18n import t, get_lang
+from mailer import is_mail_configured, send_password_reset_email
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -91,6 +93,7 @@ USERNAME_RESERVED = {
     'jelajahi', 'explore', 'discover',
     'mail', 'cdn', 'blog', 'app', 'dev', 'staging', 'test', 'smtp', 'ftp',
     'ns1', 'ns2', 'status', 'docs', 'doc', 'donasi', 'premium', 'pembayaran',
+    'lupa-password', 'reset-password',
 }
 
 PASSWORD_MIN = 8
@@ -103,6 +106,11 @@ MIN_DETIK_ISI_FORM = 2
 # Rate limiting login (mencegah brute-force password)
 MAX_LOGIN_GAGAL_USER = 5     # per 15 menit per username
 MAX_LOGIN_GAGAL_IP = 20      # per 15 menit per IP
+
+# Reset password mandiri
+PASSWORD_RESET_TTL_MINUTES = 60
+MAX_RESET_PER_IP_PER_HOUR = 10
+MAX_RESET_PER_EMAIL_PER_HOUR = 3
 
 def get_registration_mode(db):
     """Mode pendaftaran dari site_settings. Default invite_only (aman)."""
@@ -212,6 +220,25 @@ def _terlalu_banyak_gagal_login(db, ip_hash, username):
             return True
 
     return False
+
+def _terlalu_banyak_reset(db, ip_hash, email_hash):
+    db.execute(
+        "DELETE FROM password_reset_attempts WHERE created_at < datetime('now', '-1 day')"
+    )
+    ip_count = db.execute(
+        '''SELECT COUNT(*) FROM password_reset_attempts
+           WHERE ip_hash = ? AND created_at >= datetime('now', '-1 hour')''',
+        (ip_hash,)
+    ).fetchone()[0]
+    if ip_count >= MAX_RESET_PER_IP_PER_HOUR:
+        return True
+
+    email_count = db.execute(
+        '''SELECT COUNT(*) FROM password_reset_attempts
+           WHERE email_hash = ? AND created_at >= datetime('now', '-1 hour')''',
+        (email_hash,)
+    ).fetchone()[0]
+    return email_count >= MAX_RESET_PER_EMAIL_PER_HOUR
 
 def _buat_tantangan():
     a, b = random.randint(2, 9), random.randint(2, 9)
@@ -431,3 +458,127 @@ def logout():
     logout_user()
     flash(t('auth.msg_logout_ok'), 'sukses')
     return redirect(url_for('auth.login'))
+
+
+@auth_bp.route('/lupa-password', methods=['GET', 'POST'])
+def forgot_password():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard.index'))
+
+    mail_ready = is_mail_configured()
+    if request.method == 'GET':
+        return render_template('auth/lupa_password.html', email='', mail_configured=mail_ready)
+
+    email = request.form.get('email', '').strip().lower()
+    if not mail_ready:
+        flash(t('auth.err_mail_not_configured'), 'error')
+        return render_template('auth/lupa_password.html', email=email, mail_configured=False)
+
+    if not verify_turnstile(request.form.get('cf-turnstile-response', ''), 'forgot_password'):
+        flash(t('auth.err_turnstile'), 'error')
+        return render_template('auth/lupa_password.html', email=email, mail_configured=mail_ready)
+
+    if not EMAIL_RE.match(email):
+        flash(t('auth.err_email_format'), 'error')
+        return render_template('auth/lupa_password.html', email=email, mail_configured=mail_ready)
+
+    db = get_db()
+    ip_hash = _ip_hash()
+    email_hash = hashlib.sha256(email.encode('utf-8')).hexdigest()
+
+    if _terlalu_banyak_reset(db, ip_hash, email_hash):
+        db.commit()
+        flash(t('auth.err_too_many_reset'), 'error')
+        return render_template('auth/lupa_password.html', email=email, mail_configured=mail_ready)
+
+    db.execute(
+        'INSERT INTO password_reset_attempts (ip_hash, email_hash) VALUES (?, ?)',
+        (ip_hash, email_hash)
+    )
+
+    row = db.execute(
+        'SELECT id, username, email FROM users WHERE LOWER(email) = ? AND is_active = 1',
+        (email,)
+    ).fetchone()
+
+    if row:
+        db.execute("DELETE FROM password_reset_tokens WHERE expires_at < datetime('now')")
+        db.execute(
+            'UPDATE password_reset_tokens SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL',
+            (row['id'],)
+        )
+        raw_token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
+        db.execute(
+            f'''INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+                VALUES (?, ?, datetime('now', '+{PASSWORD_RESET_TTL_MINUTES} minutes'))''',
+            (row['id'], token_hash)
+        )
+        db.commit()
+
+        reset_url = url_for('auth.reset_password', token=raw_token, _external=True)
+        ok, detail = send_password_reset_email(
+            row['email'],
+            row['username'],
+            reset_url,
+            lang=get_lang(),
+            ttl_minutes=PASSWORD_RESET_TTL_MINUTES,
+        )
+        if not ok:
+            current_app.logger.error('Gagal mengirim email reset password untuk user_id=%s: %s', row['id'], detail)
+    else:
+        db.commit()
+
+    flash(t('auth.msg_reset_sent'), 'sukses')
+    return redirect(url_for('auth.login'))
+
+
+@auth_bp.route('/reset-password/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard.index'))
+
+    token_hash = hashlib.sha256((token or '').encode('utf-8')).hexdigest()
+    db = get_db()
+    row = db.execute(
+        '''SELECT prt.id AS token_id, prt.user_id, u.username
+           FROM password_reset_tokens prt
+           JOIN users u ON u.id = prt.user_id
+           WHERE prt.token_hash = ?
+             AND prt.used_at IS NULL
+             AND prt.expires_at > datetime('now')
+             AND u.is_active = 1''',
+        (token_hash,)
+    ).fetchone()
+
+    if not row:
+        return render_template('auth/reset_password.html', token_valid=False), 400
+
+    if request.method == 'POST':
+        password = request.form.get('password', '')
+        password_confirm = request.form.get('password_confirm', '')
+        error = None
+
+        if not password or not password_confirm:
+            error = t('auth.err_required_all')
+        elif len(password) < PASSWORD_MIN:
+            error = t('auth.err_pw_min', min=PASSWORD_MIN)
+        elif len(password.encode('utf-8')) > PASSWORD_MAX_BYTES:
+            error = t('auth.err_pw_max')
+        elif password != password_confirm:
+            error = t('auth.err_pw_mismatch')
+
+        if error is None:
+            hashed = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+            db.execute('UPDATE users SET password = ? WHERE id = ?', (hashed, row['user_id']))
+            db.execute(
+                'UPDATE password_reset_tokens SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL',
+                (row['user_id'],)
+            )
+            db.commit()
+            flash(t('auth.msg_reset_ok'), 'sukses')
+            return redirect(url_for('auth.login'))
+
+        flash(error, 'error')
+
+    return render_template('auth/reset_password.html', token_valid=True, username=row['username'])

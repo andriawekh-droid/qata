@@ -6,6 +6,17 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
+## 2026-12-18
+
+### Ditambahkan
+- **Integrasi pengiriman email via Resend (`mailer.py`)**: Menambahkan modul `mailer.py` berbasis `urllib.request` (tanpa dependensi eksternal baru) untuk mengirim email transaksional melalui Resend REST API (`RESEND_API_KEY`, `QATA_MAIL_FROM`, `QATA_MAIL_REPLY_TO`), lengkap dengan antarmuka CLI uji kirim (`python mailer.py --to <email>`).
+- **Fitur Lupa Password & Reset Password mandiri**: Menambahkan tabel `password_reset_tokens` dan `password_reset_attempts` di `database.py`, rute `/lupa-password` dan `/reset-password/<token>` di `auth.py` (token acak 32-byte disimpan sebagai hash SHA-256, berlaku 60 menit, sekali pakai, rate limiting per IP dan per email, dukungan Cloudflare Turnstile, serta respons generik anti-enumerasi email), tautan "Lupa password?" di `templates/auth/masuk.html`, halaman `templates/auth/lupa_password.html` dan `templates/auth/reset_password.html`, serta terjemahan ID/EN di `i18n.py`.
+
+### Diubah
+- **Konfigurasi & header keamanan untuk reset password (`app.py`)**: Menambahkan konfigurasi `RESEND_API_KEY`, `QATA_MAIL_FROM`, `QATA_MAIL_REPLY_TO`, dan variabel konteks `mail_enabled`, mengecualikan `/lupa-password` serta `/reset-password/...` dari routing subdomain agar selalu diarahkan ke domain utama, serta menetapkan `Cache-Control: no-store` dan `Referrer-Policy: no-referrer` pada halaman reset password.
+
+---
+
 ## 2026-12-17
 
 ### Dihapus

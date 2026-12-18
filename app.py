@@ -28,6 +28,7 @@ class SubdomainRouterMiddleware:
     PASSTHROUGH_PATHS = ('/favicon.ico', '/robots.txt')
     MAIN_DOMAIN_EXACT = (
         '/masuk', '/daftar', '/keluar',
+        '/lupa-password',
         '/jelajahi', '/explore', '/discover',
         '/jelajahi/acak', '/discover/random',
     )
@@ -64,7 +65,7 @@ class SubdomainRouterMiddleware:
                 if path in self.PASSTHROUGH_PATHS or path.startswith(self.PASSTHROUGH_PREFIXES):
                     return self.wsgi_app(environ, start_response)
 
-                if path == '/dashboard' or path.startswith('/dashboard/') or path in self.MAIN_DOMAIN_EXACT:
+                if path == '/dashboard' or path.startswith('/dashboard/') or path == '/reset-password' or path.startswith('/reset-password/') or path in self.MAIN_DOMAIN_EXACT:
                     return self._redirect(
                         start_response,
                         f'https://{self.base_domain}{path}{qs_suffix}',
@@ -109,6 +110,9 @@ app.config.from_mapping(
     TURNSTILE_SITE_KEY=os.environ.get('TURNSTILE_SITE_KEY', '').strip(),
     TURNSTILE_SECRET_KEY=os.environ.get('TURNSTILE_SECRET_KEY', '').strip(),
     TURNSTILE_HOSTNAMES=os.environ.get('TURNSTILE_HOSTNAMES', '').strip(),
+    RESEND_API_KEY=os.environ.get('RESEND_API_KEY', '').strip(),
+    QATA_MAIL_FROM=os.environ.get('QATA_MAIL_FROM', f'Qata <noreply@{BASE_DOMAIN}>').strip(),
+    QATA_MAIL_REPLY_TO=os.environ.get('QATA_MAIL_REPLY_TO', '').strip(),
 )
 
 if SUBDOMAIN_ENABLED and '.' in BASE_DOMAIN:
@@ -152,8 +156,10 @@ def set_security_headers(response):
         "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
     )
 
-    if request.endpoint in ('auth.login', 'auth.register'):
+    if request.endpoint in ('auth.login', 'auth.register', 'auth.forgot_password', 'auth.reset_password'):
         response.headers['Cache-Control'] = 'no-store'
+    if request.endpoint == 'auth.reset_password':
+        response.headers['Referrer-Policy'] = 'no-referrer'
 
     if 'session' in request.cookies:
         response.delete_cookie('session')
@@ -301,6 +307,7 @@ def inject_page_theme():
         base_domain=BASE_DOMAIN,
         subdomain_enabled=SUBDOMAIN_ENABLED,
         turnstile_site_key=ts_site_key if (ts_site_key and ts_secret_key) else '',
+        mail_enabled=bool(app.config.get('RESEND_API_KEY', '').strip()),
         t=t,
         current_lang=get_lang(),
         switch_lang_url=switch_lang_url,
