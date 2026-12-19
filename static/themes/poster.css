@@ -66,6 +66,16 @@
     margin-bottom: 14px;
 }
 
+[data-theme="poster"] .profile-block h1 a {
+    color: #111111;
+    text-decoration: none;
+}
+
+[data-theme="poster"] .profile-block h1 a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+}
+
 [data-theme="poster"] .profile-block p,
 [data-theme="poster"] .blog-landing-content {
     font-family: "Literata", Georgia, serif;

@@ -79,6 +79,16 @@
     margin-bottom: 8px;
 }
 
+[data-theme="murni"] .profile-block h1 a,
+[data-theme="murni"] .profile-block h1 a:visited {
+    color: #000000;
+    text-decoration: none;
+}
+
+[data-theme="murni"] .profile-block h1 a:hover {
+    text-decoration: underline;
+}
+
 [data-theme="murni"] .profile-block p,
 [data-theme="murni"] .blog-landing-content {
     margin: 14px 0 0;

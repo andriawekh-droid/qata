@@ -20,7 +20,7 @@
 
 {% block content %}
 <div class="profile-block">
-    <h1>{{ user['display_name'] }}</h1>
+    <h1><a href="{{ blog_url(user) }}">{{ user['display_name'] }}</a></h1>
     <nav class="profile-nav">
         <a href="{{ blog_url(user) }}">{{ t('nav.home') }}</a>
         <a href="{{ blog_url(user, '/tulisan') }}" class="current">{{ t('nav.posts') }}</a>

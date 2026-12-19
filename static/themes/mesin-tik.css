@@ -77,6 +77,11 @@
     margin-bottom: 10px;
 }
 
+[data-theme="mesin-tik"] .profile-block h1 a {
+    color: inherit;
+    text-decoration: none;
+}
+
 [data-theme="mesin-tik"] .profile-block p,
 [data-theme="mesin-tik"] .blog-landing-content {
     font-size: 15.5px;
