@@ -48,8 +48,7 @@
 [data-theme="mesin-tik"] h1,
 [data-theme="mesin-tik"] h2,
 [data-theme="mesin-tik"] h3,
-[data-theme="mesin-tik"] .serif,
-[data-theme="mesin-tik"] .wordmark {
+[data-theme="mesin-tik"] .serif {
     font-family: 'Special Elite', 'Courier New', Courier, monospace;
     font-weight: 400;
     letter-spacing: 0;
@@ -64,17 +63,6 @@
 
 [data-theme="mesin-tik"] .container {
     max-width: 640px;
-}
-
-[data-theme="mesin-tik"] .site-header {
-    border-bottom: 1px dashed var(--line);
-    padding-bottom: 14px;
-    margin-bottom: 24px;
-}
-
-[data-theme="mesin-tik"] .wordmark {
-    font-size: 16px;
-    text-decoration: underline;
 }
 
 [data-theme="mesin-tik"] .profile-block {

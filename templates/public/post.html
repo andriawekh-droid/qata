@@ -50,16 +50,6 @@
 {% endblock %}
 
 {% block content %}
-<header class="site-header">
-    <a href="{{ main_url('public.index') }}" class="wordmark">Qata</a>
-    <div class="header-links">
-        <a href="{{ main_url('public.index') }}">{{ t('nav.home') }}</a>
-        {% if current_user.is_authenticated %}
-        <a href="{{ main_url('dashboard.index') }}">{{ t('nav.dashboard') }}</a>
-        {% endif %}
-    </div>
-</header>
-
 {% if is_preview %}
 <div class="preview-banner">
     <div>

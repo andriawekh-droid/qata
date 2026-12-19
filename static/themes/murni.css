@@ -41,8 +41,7 @@
 [data-theme="murni"] h1,
 [data-theme="murni"] h2,
 [data-theme="murni"] h3,
-[data-theme="murni"] .serif,
-[data-theme="murni"] .wordmark {
+[data-theme="murni"] .serif {
     font-family: "Times New Roman", Times, serif;
     font-weight: 700;
     letter-spacing: normal;
@@ -69,21 +68,6 @@
     padding: 1.5rem 1.25rem 3rem;
 }
 
-[data-theme="murni"] .site-header {
-    padding-bottom: 8px;
-    margin-bottom: 18px;
-    border-bottom: 1px solid #CCCCCC;
-}
-
-[data-theme="murni"] .wordmark {
-    font-size: 16px;
-    color: #0000EE;
-}
-
-[data-theme="murni"] .header-links a {
-    color: #0000EE;
-}
-
 [data-theme="murni"] .profile-block {
     margin-bottom: 20px;
 }
@@ -97,7 +81,7 @@
 
 [data-theme="murni"] .profile-block p,
 [data-theme="murni"] .blog-landing-content {
-    margin: 10px 0 0;
+    margin: 14px 0 0;
     font-size: 16px;
     line-height: 1.45;
     color: #000000;

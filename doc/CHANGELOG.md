@@ -6,6 +6,14 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
+## 2026-12-19
+
+### Diubah
+- **Pindahkan blok bio/deskripsi beranda blog ke bawah navigasi**: Memindahkan blok `landing_page` / `user['bio']` ke bawah `<nav class="profile-nav">` di dalam `.profile-block` pada `templates/public/blog.html` agar posisi judul blog (`<h1>`) dan navigasi seragam di semua halaman pengguna (`blog.html`, `archive.html`, `tentang.html`, `page.html`). Menambahkan aturan jarak atas `.profile-nav + p` / `.profile-nav + .blog-landing-content` di `static/style.css` (`?v=35` di `templates/base.html` dan `templates/landing.html`) serta menyesuaikan margin atas di `static/themes/koran.css` dan `static/themes/murni.css` (cache-busting tema editorial dinaikkan ke `?v=3`).
+- **Hapus branding Qata dari header halaman publik pengguna**: Menghapus blok `<header class="site-header">` dari 5 template halaman blog pengguna (`templates/public/blog.html`, `post.html`, `archive.html`, `tentang.html`, dan `page.html`) serta membersihkan aturan CSS `.site-header`, `.wordmark`, dan `.header-links` yang tidak lagi terpakai di 4 tema editorial (`static/themes/koran.css`, `murni.css`, `poster.css`, dan `mesin-tik.css`, dengan cache-busting `?v=2` di `templates/base.html`). Perubahan ini berlaku konsisten di seluruh 8 tema (4 standar + 4 editorial), termasuk halaman pratinjau tema dan pratinjau draf tulisan, sehingga branding Qata pada blog pengguna kini hanya tampil di footer dan navigasi ganda di bagian atas hilang. Halaman platform Qata (`index.html`, `explore.html`, `donasi.html`) tetap mempertahankan header platform.
+
+---
+
 ## 2026-12-18
 
 ### Ditambahkan
