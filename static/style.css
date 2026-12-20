@@ -2892,6 +2892,14 @@ td.post-actions { display: table-cell; white-space: nowrap; }
     margin: 0;
 }
 
+.theme-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
 .theme-preview-bar {
     position: sticky;
     top: 0;
@@ -3057,6 +3065,11 @@ td.post-actions { display: table-cell; white-space: nowrap; }
     line-height: 1.55;
     color: var(--ink-soft);
     margin: 0 0 1.15rem;
+}
+
+.custom-css-guide {
+    font-size: 0.9rem;
+    margin: -0.5rem 0 1.25rem;
 }
 
 .custom-css-label {

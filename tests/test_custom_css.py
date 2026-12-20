@@ -93,3 +93,29 @@ class TestCustomCSS(QataTestCase):
             db = get_db()
             stored = db.execute('SELECT custom_css FROM users WHERE id = ?', (alice_id,)).fetchone()['custom_css']
             self.assertEqual(stored, initial_css)
+
+    def test_guide_link_and_reset_to_default_theme(self):
+        alice_id = self.create_user('alice', 'alice@example.com')
+        self.assertEqual(self.login('alice').status_code, 302)
+
+        # Terapkan tema non-default & custom CSS
+        self.client.post('/dashboard/tema/terapkan', data={'theme': 'koran'})
+        self.client.post('/dashboard/tema/css', data={'custom_css': '.container { max-width: 740px; }'})
+
+        page = self.client.get('/dashboard/tema')
+        self.assertEqual(page.status_code, 200)
+        html = page.get_data(as_text=True)
+        self.assertIn('https://docs.qata.blog/membuat-tema-dan-css-custom', html)
+        self.assertIn('/dashboard/tema/reset', html)
+
+        # Reset ke tema bawaan -> kembali ke 'light' dan custom_css menjadi NULL
+        reset_resp = self.client.post('/dashboard/tema/reset', follow_redirects=False)
+        self.assertEqual(reset_resp.status_code, 302)
+
+        with self.app.app_context():
+            db = get_db()
+            row = db.execute(
+                'SELECT theme_preference, custom_css FROM users WHERE id = ?', (alice_id,)
+            ).fetchone()
+            self.assertEqual(row['theme_preference'], 'light')
+            self.assertIsNone(row['custom_css'])

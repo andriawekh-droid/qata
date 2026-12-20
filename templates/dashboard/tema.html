@@ -8,7 +8,17 @@
         <h1>{{ t('themes.heading') }}</h1>
         <p class="theme-gallery-subtitle">{{ t('themes.subtitle') }}</p>
     </div>
-    <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary btn-sm">{{ t('themes.back_dashboard') }}</a>
+    <div class="theme-header-actions">
+        {% if active_theme != 'light' or custom_css %}
+        <form method="POST"
+              action="{{ url_for('dashboard.reset_theme') }}"
+              class="theme-apply-form"
+              data-confirm="{{ t('themes.reset_default_confirm') }}">
+            <button type="submit" class="btn btn-secondary btn-sm">{{ t('themes.btn_reset_default') }}</button>
+        </form>
+        {% endif %}
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary btn-sm">{{ t('themes.back_dashboard') }}</a>
+    </div>
 </div>
 
 <div class="theme-gallery-grid">
@@ -60,6 +70,9 @@
     <div class="custom-css-header">
         <h2>{{ t('themes.css_heading') }}</h2>
         <p class="custom-css-desc">{{ t('themes.css_subtitle') }}</p>
+        <p class="custom-css-guide">
+            <a href="https://docs.qata.blog/membuat-tema-dan-css-custom" target="_blank" rel="noopener noreferrer">{{ t('themes.css_guide_link') }}</a>
+        </p>
     </div>
 
     <form method="POST" action="{{ url_for('dashboard.save_custom_css') }}" class="custom-css-form">

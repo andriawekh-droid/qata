@@ -1500,6 +1500,19 @@ def reset_custom_css():
     return redirect(url_for('dashboard.themes'))
 
 
+@dashboard_bp.route('/tema/reset', methods=['POST'])
+@login_required
+def reset_theme():
+    db = get_db()
+    db.execute(
+        "UPDATE users SET theme_preference = 'light', custom_css = NULL WHERE id = ?",
+        (current_user.id,)
+    )
+    db.commit()
+    flash(t('themes.msg_reset_default'), 'sukses')
+    return redirect(url_for('dashboard.themes'))
+
+
 @dashboard_bp.route('/tema/terapkan', methods=['POST'])
 @login_required
 def apply_theme():
