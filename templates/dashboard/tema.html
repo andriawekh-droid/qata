@@ -55,4 +55,37 @@
     </div>
     {% endfor %}
 </div>
+
+<section class="custom-css-section" id="custom-css">
+    <div class="custom-css-header">
+        <h2>{{ t('themes.css_heading') }}</h2>
+        <p class="custom-css-desc">{{ t('themes.css_subtitle') }}</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('dashboard.save_custom_css') }}" class="custom-css-form">
+        <label for="custom_css" class="custom-css-label">{{ t('themes.css_label') }}</label>
+        <textarea id="custom_css"
+                  name="custom_css"
+                  class="custom-css-textarea"
+                  rows="12"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  autocomplete="off"
+                  placeholder="{{ t('themes.css_placeholder') }}">{{ custom_css }}</textarea>
+        <p class="custom-css-hint">{{ t('themes.css_hint', max_kb=max_css_kb) }}</p>
+        <div class="custom-css-actions">
+            <button type="submit" class="btn btn-sm">{{ t('themes.css_btn_save') }}</button>
+            <a href="{{ blog_url(current_user) }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">{{ t('themes.css_btn_view_blog') }}</a>
+        </div>
+    </form>
+
+    {% if custom_css %}
+    <form method="POST"
+          action="{{ url_for('dashboard.reset_custom_css') }}"
+          class="custom-css-reset-form"
+          data-confirm="{{ t('themes.css_reset_confirm') }}">
+        <button type="submit" class="btn btn-secondary btn-sm">{{ t('themes.css_btn_reset') }}</button>
+    </form>
+    {% endif %}
+</section>
 {% endblock %}

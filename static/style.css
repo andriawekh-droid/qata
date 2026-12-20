@@ -3038,5 +3038,72 @@ td.post-actions { display: table-cell; white-space: nowrap; }
     font-weight: 500;
 }
 
+/* Custom CSS Editor (Dashboard -> Tema) */
+.custom-css-section {
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
+}
+
+.custom-css-header h2 {
+    font-family: "Literata", Georgia, serif;
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin: 0 0 0.4rem;
+}
+
+.custom-css-desc {
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    margin: 0 0 1.15rem;
+}
+
+.custom-css-label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 0.45rem;
+}
+
+.custom-css-textarea {
+    width: 100%;
+    min-height: 220px;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper-raised);
+    color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    resize: vertical;
+}
+
+.custom-css-textarea:focus {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+    border-color: var(--focus);
+}
+
+.custom-css-hint {
+    font-size: 0.82rem;
+    color: var(--ink-faint);
+    margin: 0.5rem 0 1rem;
+    line-height: 1.5;
+}
+
+.custom-css-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.custom-css-reset-form {
+    margin-top: 0.85rem;
+}
+
 
 

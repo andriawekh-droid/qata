@@ -19,7 +19,7 @@ from mailer import is_mail_configured, send_password_reset_email
 auth_bp = Blueprint('auth', __name__)
 
 class User(UserMixin):
-    def __init__(self, id, username, email, display_name, bio, website, twitter, instagram, is_admin, active, theme_preference='light', can_upload_image=0, threads=None, letterbird=None, is_premium=0, premium_since=None):
+    def __init__(self, id, username, email, display_name, bio, website, twitter, instagram, is_admin, active, theme_preference='light', can_upload_image=0, threads=None, letterbird=None, is_premium=0, premium_since=None, custom_css=None):
         self.id = id
         self.username = username
         self.email = email
@@ -33,6 +33,7 @@ class User(UserMixin):
         self.is_admin = is_admin
         self.active = active
         self.theme_preference = theme_preference or 'light'
+        self.custom_css = custom_css or ''
         self.is_premium = bool(is_premium or is_admin)
         self.premium_since = premium_since
         self.can_upload_image = bool(can_upload_image or is_premium or is_admin)
@@ -54,6 +55,7 @@ def _user_from_row(row):
     letterbird = row['letterbird'] if 'letterbird' in keys else None
     is_premium = row['is_premium'] if 'is_premium' in keys else 0
     premium_since = row['premium_since'] if 'premium_since' in keys else None
+    custom_css = row['custom_css'] if 'custom_css' in keys else None
     return User(
         row['id'], row['username'], row['email'],
         row['display_name'], row['bio'], row['website'],
@@ -63,7 +65,8 @@ def _user_from_row(row):
         threads,
         letterbird,
         is_premium,
-        premium_since
+        premium_since,
+        custom_css
     )
 
 def get_user_by_id(user_id):

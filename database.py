@@ -46,6 +46,7 @@ def init_db():
             is_premium INTEGER NOT NULL DEFAULT 0,
             premium_since TIMESTAMP,
             theme_preference TEXT NOT NULL DEFAULT 'light',
+            custom_css TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -279,6 +280,9 @@ def init_db():
         db.commit()
     if 'letterbird' not in user_cols:
         db.execute("ALTER TABLE users ADD COLUMN letterbird TEXT")
+        db.commit()
+    if 'custom_css' not in user_cols:
+        db.execute("ALTER TABLE users ADD COLUMN custom_css TEXT")
         db.commit()
 
     # Migrasi kolom tambahan pada payments jika belum ada

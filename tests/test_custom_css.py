@@ -1,0 +1,95 @@
+from database import get_db
+from themes import MAX_CUSTOM_CSS_BYTES, custom_css_hash
+from tests.base import QataTestCase
+
+
+class TestCustomCSS(QataTestCase):
+    def _create_published_post(self, user_id, title='Tulisan Pertama', slug='tulisan-pertama'):
+        with self.app.app_context():
+            db = get_db()
+            db.execute(
+                '''INSERT INTO posts (user_id, title, slug, content, content_html, status, reading_time, published_at)
+                   VALUES (?, ?, ?, ?, ?, 'published', 1, CURRENT_TIMESTAMP)''',
+                (user_id, title, slug, 'Isi artikel.', '<p>Isi artikel.</p>'),
+            )
+            db.commit()
+
+    def test_save_serve_and_reset_custom_css(self):
+        alice_id = self.create_user('alice', 'alice@example.com', display_name='Alice')
+        self._create_published_post(alice_id)
+        self.assertEqual(self.login('alice').status_code, 302)
+
+        # Sebelum ada custom CSS, tidak ada link custom.css di HTML
+        blog_before = self.client.get('/alice')
+        self.assertEqual(blog_before.status_code, 200)
+        self.assertNotIn('/alice/custom.css', blog_before.get_data(as_text=True))
+
+        sample_css = ':root { --accent: #2D5A4C; }\n.container { max-width: 720px; }'
+        expected_hash = custom_css_hash(sample_css)
+
+        save_resp = self.client.post('/dashboard/tema/css', data={'custom_css': sample_css}, follow_redirects=False)
+        self.assertEqual(save_resp.status_code, 302)
+
+        # Endpoint custom.css menyajikan CSS dengan header keamanan & cache immutable saat ?v= cocok
+        css_resp = self.client.get(f'/alice/custom.css?v={expected_hash}')
+        self.assertEqual(css_resp.status_code, 200)
+        self.assertEqual(css_resp.mimetype, 'text/css')
+        self.assertEqual(css_resp.headers.get('X-Content-Type-Options'), 'nosniff')
+        self.assertIn('immutable', css_resp.headers.get('Cache-Control', ''))
+        self.assertEqual(css_resp.get_data(as_text=True), sample_css)
+
+        # Tanpa ?v= cocok, tetap 200 namun cache singkat
+        css_short = self.client.get('/alice/custom.css')
+        self.assertEqual(css_short.status_code, 200)
+        self.assertIn('max-age=300', css_short.headers.get('Cache-Control', ''))
+
+        # Link custom.css muncul di seluruh halaman publik blog user
+        expected_href = f'/alice/custom.css?v={expected_hash}'
+        for path in ['/alice', '/alice/tulisan', '/alice/tentang', '/alice/tulisan-pertama']:
+            page = self.client.get(path)
+            self.assertEqual(page.status_code, 200)
+            self.assertIn(expected_href, page.get_data(as_text=True), f'Missing custom CSS link on {path}')
+
+        # Halaman platform & dashboard tidak memuat custom CSS user
+        for path in ['/', '/jelajahi', '/dashboard/tema']:
+            page = self.client.get(path)
+            self.assertEqual(page.status_code, 200)
+            self.assertNotIn('/alice/custom.css', page.get_data(as_text=True), f'Unexpected custom CSS link on {path}')
+
+        # Reset custom CSS -> link hilang dari blog dan endpoint kosong no-store
+        reset_resp = self.client.post('/dashboard/tema/css/reset', follow_redirects=False)
+        self.assertEqual(reset_resp.status_code, 302)
+
+        blog_after = self.client.get('/alice')
+        self.assertEqual(blog_after.status_code, 200)
+        self.assertNotIn('/alice/custom.css', blog_after.get_data(as_text=True))
+
+        css_cleared = self.client.get('/alice/custom.css')
+        self.assertEqual(css_cleared.status_code, 200)
+        self.assertEqual(css_cleared.get_data(as_text=True), '')
+        self.assertIn('no-store', css_cleared.headers.get('Cache-Control', ''))
+
+    def test_reject_forbidden_and_oversized_custom_css(self):
+        alice_id = self.create_user('alice', 'alice@example.com')
+        self.assertEqual(self.login('alice').status_code, 302)
+
+        # Simpan CSS awal yang valid agar bisa dipastikan tidak tertimpa saat input invalid
+        initial_css = 'body { letter-spacing: 0.01em; }'
+        self.client.post('/dashboard/tema/css', data={'custom_css': initial_css})
+
+        forbidden_samples = [
+            '@import "https://evil.example/a.css";',
+            'body { background: url(https://tracker.example/pixel.png); }',
+            'body { background: url(data:image/png;base64,abc); }',
+            '/* </style><script>alert(1)</script> */',
+            'body { width: expression(alert(1)); }',
+            'a { color: #000; } /* ' + ('x' * MAX_CUSTOM_CSS_BYTES) + ' */',
+        ]
+        for bad_css in forbidden_samples:
+            resp = self.client.post('/dashboard/tema/css', data={'custom_css': bad_css})
+            self.assertEqual(resp.status_code, 400, f'Expected 400 for: {bad_css[:40]!r}')
+
+        with self.app.app_context():
+            db = get_db()
+            stored = db.execute('SELECT custom_css FROM users WHERE id = ?', (alice_id,)).fetchone()['custom_css']
+            self.assertEqual(stored, initial_css)

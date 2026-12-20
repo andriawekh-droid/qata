@@ -286,6 +286,8 @@ def blog_url(user_or_username, subpath='', is_premium=None, external=False):
             return f"https://{BASE_DOMAIN}{rel}"
     return rel
 
+app.jinja_env.globals['blog_url'] = blog_url
+
 @app.context_processor
 def inject_page_theme():
     # Landing page, explore, auth, dan dashboard selalu memakai tema standar light.
@@ -301,6 +303,7 @@ def inject_page_theme():
     return dict(
         page_theme=theme,
         custom_theme_css=CUSTOM_THEME_CSS,
+        custom_css_url=None,
         csp_nonce=nonce,
         main_url=main_url,
         blog_url=blog_url,

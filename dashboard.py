@@ -17,7 +17,15 @@ from database import get_db, update_sitemap, ensure_user_default_pages, normaliz
 from analytics import get_global_analytics
 from auth import get_registration_mode, MODE_VALID, PASSWORD_MIN, PASSWORD_MAX_BYTES
 from i18n import t, get_lang, WIB
-from themes import THEMES, VALID_THEMES, get_theme, resolve_theme
+from themes import (
+    THEMES,
+    VALID_THEMES,
+    MAX_CUSTOM_CSS_BYTES,
+    get_theme,
+    resolve_theme,
+    validate_custom_css,
+    custom_css_hash,
+)
 from markdown_io import (
     MAX_IMPORT_UPLOAD_SIZE,
     parse_markdown_document,
@@ -307,6 +315,12 @@ def preview_post():
         'like_count': 0
     }
 
+    preview_css = (user['custom_css'] if 'custom_css' in user.keys() else '') or ''
+    preview_css_url = None
+    if preview_css.strip():
+        blog_url_fn = current_app.jinja_env.globals['blog_url']
+        preview_css_url = f"{blog_url_fn(user, '/custom.css')}?v={custom_css_hash(preview_css)}"
+
     return render_template(
         'public/post.html',
         user=user,
@@ -316,6 +330,7 @@ def preview_post():
         other_posts=[],
         meta_description='',
         page_theme=resolve_theme(user['theme_preference']),
+        custom_css_url=preview_css_url,
         is_preview=True
     )
 
@@ -1439,7 +1454,50 @@ def admin_review_payment(payment_id):
 @login_required
 def themes():
     active_theme = resolve_theme(getattr(current_user, 'theme_preference', 'light'))
-    return render_template('dashboard/tema.html', themes=THEMES, active_theme=active_theme)
+    custom_css = getattr(current_user, 'custom_css', '') or ''
+    return render_template(
+        'dashboard/tema.html',
+        themes=THEMES,
+        active_theme=active_theme,
+        custom_css=custom_css,
+        max_css_kb=MAX_CUSTOM_CSS_BYTES // 1024,
+    )
+
+
+@dashboard_bp.route('/tema/css', methods=['POST'])
+@login_required
+def save_custom_css():
+    raw_css = request.form.get('custom_css', '')
+    cleaned_css, err_key = validate_custom_css(raw_css)
+    if err_key:
+        active_theme = resolve_theme(getattr(current_user, 'theme_preference', 'light'))
+        flash(t(err_key, max_kb=MAX_CUSTOM_CSS_BYTES // 1024), 'error')
+        return render_template(
+            'dashboard/tema.html',
+            themes=THEMES,
+            active_theme=active_theme,
+            custom_css=raw_css,
+            max_css_kb=MAX_CUSTOM_CSS_BYTES // 1024,
+        ), 400
+
+    db = get_db()
+    db.execute(
+        'UPDATE users SET custom_css = ? WHERE id = ?',
+        (cleaned_css or None, current_user.id)
+    )
+    db.commit()
+    flash(t('themes.msg_css_saved' if cleaned_css else 'themes.msg_css_cleared'), 'sukses')
+    return redirect(url_for('dashboard.themes'))
+
+
+@dashboard_bp.route('/tema/css/reset', methods=['POST'])
+@login_required
+def reset_custom_css():
+    db = get_db()
+    db.execute('UPDATE users SET custom_css = NULL WHERE id = ?', (current_user.id,))
+    db.commit()
+    flash(t('themes.msg_css_cleared'), 'sukses')
+    return redirect(url_for('dashboard.themes'))
 
 
 @dashboard_bp.route('/tema/terapkan', methods=['POST'])

@@ -5,7 +5,17 @@ from flask import Blueprint, render_template, request, abort, jsonify, Response,
 from database import get_db, normalize_search_query, search_posts_fts, format_search_snippet
 from analytics import record_page_hit
 from i18n import t, get_lang
-from themes import resolve_theme
+from themes import resolve_theme, custom_css_hash
+
+
+def _custom_css_url(user):
+    """Bangun URL endpoint custom CSS ber-hash jika user memilikinya."""
+    keys = user.keys()
+    css = (user['custom_css'] if 'custom_css' in keys else '') or ''
+    if not css.strip():
+        return None
+    blog_url_fn = current_app.jinja_env.globals['blog_url']
+    return f"{blog_url_fn(user, '/custom.css')}?v={custom_css_hash(css)}"
 
 def render_markdown(content):
     markdown = mistune.create_markdown(plugins=['strikethrough', 'table'])
@@ -337,7 +347,8 @@ def user_blog(username):
                            landing_page=landing_page,
                            custom_pages=custom_pages,
                            meta_description=meta_description,
-                           page_theme=resolve_theme(user['theme_preference']))
+                           page_theme=resolve_theme(user['theme_preference']),
+                           custom_css_url=_custom_css_url(user))
 
 @public_bp.route('/<username>/tulisan')
 def user_archive(username):
@@ -417,7 +428,8 @@ def user_archive(username):
                            total_results=total_results,
                            custom_pages=custom_pages,
                            meta_description=meta_description,
-                           page_theme=resolve_theme(user['theme_preference']))
+                           page_theme=resolve_theme(user['theme_preference']),
+                           custom_css_url=_custom_css_url(user))
 
 @public_bp.route('/<username>/tentang')
 def user_about(username):
@@ -456,7 +468,8 @@ def user_about(username):
                            page=page,
                            custom_pages=custom_pages,
                            meta_description=meta_description,
-                           page_theme=resolve_theme(user['theme_preference']))
+                           page_theme=resolve_theme(user['theme_preference']),
+                           custom_css_url=_custom_css_url(user))
 
 @public_bp.route('/<username>/page/<slug>')
 def user_page(username, slug):
@@ -496,7 +509,29 @@ def user_page(username, slug):
                            page=page,
                            custom_pages=custom_pages,
                            meta_description=meta_description,
-                           page_theme=resolve_theme(user['theme_preference']))
+                           page_theme=resolve_theme(user['theme_preference']),
+                           custom_css_url=_custom_css_url(user))
+
+@public_bp.route('/<username>/custom.css')
+def user_custom_css(username):
+    db = get_db()
+    user = db.execute(
+        'SELECT username, custom_css, is_active FROM users WHERE username = ? AND is_active = 1',
+        (username,)
+    ).fetchone()
+    if user is None:
+        abort(404)
+
+    css = (user['custom_css'] or '').strip()
+    resp = Response(css, mimetype='text/css; charset=utf-8')
+    resp.headers['X-Content-Type-Options'] = 'nosniff'
+    if not css:
+        resp.headers['Cache-Control'] = 'no-store'
+    elif request.args.get('v') == custom_css_hash(css):
+        resp.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+    else:
+        resp.headers['Cache-Control'] = 'public, max-age=300'
+    return resp
 
 @public_bp.route('/<username>/<slug>')
 def post_detail(username, slug):
@@ -569,7 +604,8 @@ def post_detail(username, slug):
                            other_posts=other_posts,
                            meta_description=meta_description,
                            post_image=post_image,
-                           page_theme=resolve_theme(user['theme_preference']))
+                           page_theme=resolve_theme(user['theme_preference']),
+                           custom_css_url=_custom_css_url(user))
 
 @public_bp.route('/like/<int:post_id>', methods=['POST'])
 def like_post(post_id):

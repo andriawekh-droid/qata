@@ -8,9 +8,12 @@
     {% block head %}{% endblock %}
     <link rel="preload" href="{{ url_for('static', filename='fonts/ibm-plex-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ url_for('static', filename='fonts/literata-normal-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=36">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=37">
     {% if page_theme in custom_theme_css %}
     <link rel="stylesheet" href="{{ url_for('static', filename=custom_theme_css[page_theme]) }}?v=4">
+    {% endif %}
+    {% if custom_css_url %}
+    <link rel="stylesheet" href="{{ custom_css_url }}">
     {% endif %}
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
 </head>

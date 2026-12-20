@@ -6,6 +6,13 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
+## 2026-12-20
+
+### Ditambahkan
+- **Fitur CSS Kustom di Dashboard → Tema**: Menambahkan editor **CSS Kustom** pada `templates/dashboard/tema.html` (beserta gaya di `static/style.css?v=37` dan terjemahan ID/EN di `i18n.py`) yang memungkinkan setiap penulis mengatur tampilan 5 halaman publik blognya (**Beranda**, **Artikel**, **Tulisan**, **Tentang**, dan **Halaman Kustom**) secara mandiri. CSS disimpan di kolom baru `users.custom_css` (`database.py`, `auth.py`), divalidasi di `themes.py` (batas maks. 25 KB serta menolak `@import`, `url(...)`, `expression(...)`, `javascript:`, dan `</style>`), dan disajikan melalui endpoint terpisah `GET /<username>/custom.css` (`public.py`) dengan header `Content-Type: text/css`, `X-Content-Type-Options: nosniff`, serta cache agresif `immutable` berbasis hash `?v=...`. Halaman platform dan dashboard tidak terpengaruh. Dilengkapi unit test `tests/test_custom_css.py`.
+
+---
+
 ## 2026-12-19
 
 ### Diubah
