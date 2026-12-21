@@ -6,6 +6,13 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
+## 2026-12-21
+
+### Diperbaiki
+- **Tampilan header halaman Tema Blog di mobile (`static/style.css?v=39`)**: Menambahkan `gap: 1rem` dan `flex-wrap: wrap` pada `.dashboard-header`, `flex-wrap: wrap` pada `.theme-card-actions`, serta aturan responsif `@media (max-width: 640px)` agar judul, deskripsi, dan tombol aksi `.theme-header-actions` (Reset ke Tema Bawaan & Kembali ke Dashboard) bertumpuk rapi tanpa teks terjepit atau terpotong ke kanan di layar kecil. Versi cache stylesheet dinaikkan ke `style.css?v=39` di `templates/base.html` dan `templates/landing.html`.
+
+---
+
 ## 2026-12-20
 
 ### Ditambahkan
