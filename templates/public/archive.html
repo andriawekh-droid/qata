@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, follow">
 {% endif %}
 <meta name="description" content="{{ meta_description }}">
-<link rel="canonical" href="{{ blog_url(user, '/tulisan', external=True) }}">
+<link rel="canonical" href="{{ blog_url(user, '/tulisan', external=True) }}{% if not q and page > 1 %}?page={{ page }}{% endif %}">
 <link rel="alternate" type="application/rss+xml" 
       title="{{ user['display_name'] }} — Qata" 
       href="{{ blog_url(user, '/rss') }}">
@@ -103,6 +103,22 @@
         {% endfor %}
     {% else %}
         <p class="empty-state">{{ t('blog.empty') }}</p>
+    {% endif %}
+
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        {% if page > 1 %}
+            <a href="{{ blog_url(user, '/tulisan') }}{% if q %}?q={{ q|urlencode }}&amp;page={{ page - 1 }}{% elif page > 2 %}?page={{ page - 1 }}{% endif %}" class="btn-page">{{ t('pagination.prev') }}</a>
+        {% else %}
+            <span class="btn-page disabled">{{ t('pagination.prev') }}</span>
+        {% endif %}
+        <span class="page-info">{{ t('pagination.info', page=page, total=total_pages) }}</span>
+        {% if page < total_pages %}
+            <a href="{{ blog_url(user, '/tulisan') }}?{% if q %}q={{ q|urlencode }}&amp;{% endif %}page={{ page + 1 }}" class="btn-page">{{ t('pagination.next') }}</a>
+        {% else %}
+            <span class="btn-page disabled">{{ t('pagination.next') }}</span>
+        {% endif %}
+    </div>
     {% endif %}
 </section>
 {% endblock %}

@@ -1,0 +1,497 @@
+/* ==========================================================================
+   Qata Theme: Layar Penuh (Full-Screen Sidebar — 100% Pure CSS)
+   - Bekerja langsung pada struktur DOM asli Qata tanpa ubah template Jinja
+   - Desktop (>= 861px): grid 2 kolom penuh (sidebar 280px + kanvas fluida)
+   - Mobile (<= 860px): 1 kolom penuh dengan navigasi pil tanpa JavaScript
+   ========================================================================== */
+
+[data-theme="layar-penuh"] {
+    --font-serif: "Literata", Georgia, "Times New Roman", serif;
+    --font-sans: "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --sidebar-bg: #F5F3EE;
+    --paper: #FCFBF8;
+    --paper-raised: #F3F0E9;
+    --ink: #24231F;
+    --ink-soft: #63604F;
+    --ink-faint: #787464;
+    --line: #E1DDD1;
+    --accent: #3E5C55;
+    --accent-hover: #2E4741;
+    --accent-soft: #7C9490;
+    --accent-wash: #E9EEEC;
+    --shell: #EFECE4;
+    --focus: #3E5C55;
+    --sidebar-width: 280px;
+    color-scheme: light;
+
+    --text-primary: var(--ink);
+    --text-secondary: var(--ink-soft);
+    --text-muted: var(--ink-faint);
+    --text-faint: var(--ink-faint);
+    --text-hover: var(--ink);
+    --link-hover: var(--accent-hover);
+    --bg-primary: var(--paper);
+    --bg-soft: var(--paper-raised);
+    --bg-soft-2: var(--shell);
+    --border-color: var(--line);
+    --border-input: var(--line);
+}
+
+[data-theme="layar-penuh"] body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+[data-theme="layar-penuh"] h1,
+[data-theme="layar-penuh"] h2,
+[data-theme="layar-penuh"] h3,
+[data-theme="layar-penuh"] .serif {
+    font-family: var(--font-serif);
+    color: var(--ink);
+    letter-spacing: -0.015em;
+}
+
+[data-theme="layar-penuh"] .profile-block h1 {
+    font-size: 1.55rem;
+    font-weight: 600;
+    line-height: 1.25;
+    margin-bottom: 0;
+}
+
+[data-theme="layar-penuh"] .profile-block h1 a {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+[data-theme="layar-penuh"] .profile-block h1 a:hover {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+[data-theme="layar-penuh"] .profile-nav {
+    display: flex;
+    font-size: 14.5px;
+}
+
+[data-theme="layar-penuh"] .profile-nav a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    border-radius: 6px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+[data-theme="layar-penuh"] .profile-nav a:hover {
+    background: rgba(62, 92, 85, 0.07);
+    color: var(--accent-hover);
+    text-decoration: none;
+}
+
+[data-theme="layar-penuh"] .profile-nav a.current {
+    background: var(--accent-wash);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+[data-theme="layar-penuh"] .profile-nav .rss-link {
+    color: var(--ink-faint);
+}
+
+[data-theme="layar-penuh"] .profile-nav + p,
+[data-theme="layar-penuh"] .profile-nav + .blog-landing-content {
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: var(--ink-soft);
+}
+
+[data-theme="layar-penuh"] .section-label {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-faint);
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 0.4rem;
+}
+
+[data-theme="layar-penuh"] .post-row {
+    padding: 1.05rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+[data-theme="layar-penuh"] .post-row:last-child {
+    border-bottom: none;
+}
+
+[data-theme="layar-penuh"] .post-row h3 {
+    font-size: 1.18rem;
+    font-weight: 500;
+    line-height: 1.38;
+    margin-bottom: 0.35rem;
+}
+
+[data-theme="layar-penuh"] .post-row h3 a {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+[data-theme="layar-penuh"] .post-row h3 a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+[data-theme="layar-penuh"] .post-header {
+    max-width: 960px;
+    margin-bottom: 2rem;
+    padding-bottom: 1.4rem;
+    border-bottom: 1px solid var(--line);
+}
+
+[data-theme="layar-penuh"] .post-header h1 {
+    font-size: clamp(1.9rem, 1.2rem + 2.1vw, 2.85rem);
+    font-weight: 500;
+    line-height: 1.18;
+    margin: 0.7rem 0 0;
+}
+
+[data-theme="layar-penuh"] .post-content {
+    font-family: var(--font-serif);
+    font-size: 1.13rem;
+    line-height: 1.85;
+    color: var(--ink);
+}
+
+[data-theme="layar-penuh"] .post-content > p,
+[data-theme="layar-penuh"] .post-content > h2,
+[data-theme="layar-penuh"] .post-content > h3,
+[data-theme="layar-penuh"] .post-content > ul,
+[data-theme="layar-penuh"] .post-content > ol {
+    max-width: 72ch;
+}
+
+[data-theme="layar-penuh"] .post-content blockquote {
+    max-width: min(100%, 960px);
+    padding: 1.1rem 1.5rem;
+    border-left: 3px solid var(--accent);
+    background: var(--paper-raised);
+    border-radius: 0 8px 8px 0;
+    font-size: 1.18rem;
+    color: var(--ink-soft);
+}
+
+[data-theme="layar-penuh"] .post-content blockquote p:last-child {
+    margin-bottom: 0;
+}
+
+[data-theme="layar-penuh"] .post-content pre,
+[data-theme="layar-penuh"] .post-content .table-responsive,
+[data-theme="layar-penuh"] .post-share,
+[data-theme="layar-penuh"] .post-feedback-box,
+[data-theme="layar-penuh"] .post-footer,
+[data-theme="layar-penuh"] .post-other-posts .post-list,
+[data-theme="layar-penuh"] .post-other-posts .section-label {
+    max-width: min(100%, 960px);
+}
+
+[data-theme="layar-penuh"] .post-content pre {
+    background: var(--paper-raised);
+    border-color: var(--line);
+    border-radius: 8px;
+}
+
+[data-theme="layar-penuh"] .archive-year-title {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    font-weight: 600;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 0.25rem;
+}
+
+[data-theme="layar-penuh"] .archive-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1.5rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+[data-theme="layar-penuh"] .archive-item:last-child {
+    border-bottom: none;
+}
+
+[data-theme="layar-penuh"] .archive-item a {
+    font-family: var(--font-serif);
+    font-size: 1.12rem;
+    color: var(--ink);
+}
+
+[data-theme="layar-penuh"] .archive-item a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+[data-theme="layar-penuh"] .archive-meta {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+[data-theme="layar-penuh"] .footer {
+    font-size: 12.5px;
+    color: var(--ink-faint);
+}
+
+[data-theme="layar-penuh"] .footer-right {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+[data-theme="layar-penuh"] .lang-link.active {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+/* ==================== DESKTOP FULL-SCREEN SIDEBAR (>= 861px) ==================== */
+@media (min-width: 861px) {
+    [data-theme="layar-penuh"] .container {
+        max-width: none;
+        width: 100%;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+        grid-template-rows: 1fr auto;
+    }
+
+    [data-theme="layar-penuh"] body:has(.theme-preview-bar) .container {
+        min-height: calc(100dvh - 48px);
+    }
+
+    [data-theme="layar-penuh"] .container > .alert {
+        grid-column: 2;
+        margin: 1.5rem clamp(1.75rem, 5vw, 4.5rem) 0;
+    }
+
+    [data-theme="layar-penuh"] .container > .preview-banner {
+        grid-column: 1 / -1;
+        margin: 0;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-top: none;
+    }
+
+    /* Halaman dengan .profile-block (Beranda, Tulisan, Tentang, Halaman Kustom) */
+    [data-theme="layar-penuh"] .container:has(.profile-block) > .profile-block {
+        grid-column: 1;
+        grid-row: 1;
+        background: var(--sidebar-bg);
+        border-right: 1px solid var(--line);
+        padding: 2.25rem 1.5rem 1.5rem;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1.35rem;
+    }
+
+    [data-theme="layar-penuh"] .container:has(.profile-block) .profile-nav {
+        flex-direction: column;
+        gap: 4px;
+        margin: 0;
+        padding-top: 1.15rem;
+        border-top: 1px solid var(--line);
+    }
+
+    [data-theme="layar-penuh"] .container:has(.profile-block) .profile-nav a {
+        display: flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 0.45rem 0.75rem;
+    }
+
+    [data-theme="layar-penuh"] .container:has(.profile-block) .profile-nav .rss-link {
+        margin-left: 0;
+    }
+
+    [data-theme="layar-penuh"] .container:has(.profile-block) .profile-nav + p,
+    [data-theme="layar-penuh"] .container:has(.profile-block) .profile-nav + .blog-landing-content {
+        margin: 0;
+        padding-top: 1.15rem;
+        border-top: 1px solid var(--line);
+    }
+
+    [data-theme="layar-penuh"] .container:has(.profile-block) > .landing-lists,
+    [data-theme="layar-penuh"] .container:has(.profile-block) > .archive,
+    [data-theme="layar-penuh"] .container:has(.profile-block) > .post-full {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        min-width: 0;
+        margin: 0;
+        padding: clamp(2.25rem, 4vw, 3.75rem) clamp(1.75rem, 5vw, 4.5rem);
+    }
+
+    [data-theme="layar-penuh"] .container:has(.profile-block) > .landing-lists {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2.5rem 3.5rem;
+        align-items: start;
+    }
+
+    /* Halaman Artikel (post.html — tidak memiliki .profile-block) */
+    [data-theme="layar-penuh"] .container:not(:has(.profile-block)) > .back-link {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: stretch;
+        background: var(--sidebar-bg);
+        border-right: 1px solid var(--line);
+        padding: 2.25rem 1.5rem;
+        margin: 0;
+        display: flex;
+        align-items: flex-start;
+    }
+
+    [data-theme="layar-penuh"] .container:not(:has(.profile-block)) > .post-full {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+        margin: 0;
+        padding: clamp(2.25rem, 4vw, 3.75rem) clamp(1.75rem, 5vw, 4.5rem) 2rem;
+    }
+
+    [data-theme="layar-penuh"] .container:not(:has(.profile-block)) > .post-other-posts {
+        grid-column: 2;
+        grid-row: 2;
+        min-width: 0;
+        margin: 0;
+        padding: 1.5rem clamp(1.75rem, 5vw, 4.5rem) 4rem;
+    }
+
+    /* Footer di dasar sidebar kiri */
+    [data-theme="layar-penuh"] .container > .footer {
+        grid-column: 1;
+        grid-row: 2;
+        background: var(--sidebar-bg);
+        border-right: 1px solid var(--line);
+        border-top: none;
+        margin: 0;
+        padding: 0 1.5rem 1.75rem;
+    }
+
+    [data-theme="layar-penuh"] .container > .footer .footer-row {
+        border-top: 1px solid var(--line);
+        padding-top: 1rem;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.45rem;
+    }
+}
+
+/* ==================== MOBILE (<= 860px) — 100% PURE CSS ==================== */
+@media (max-width: 860px) {
+    [data-theme="layar-penuh"] .container {
+        display: block;
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+
+    [data-theme="layar-penuh"] .container > .alert {
+        margin: 1rem 1.25rem 0;
+    }
+
+    [data-theme="layar-penuh"] .container > .profile-block {
+        background: var(--sidebar-bg);
+        border-bottom: 1px solid var(--line);
+        padding: 1.4rem 1.25rem 1.25rem;
+        margin: 0;
+    }
+
+    [data-theme="layar-penuh"] .container > .profile-block .profile-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 0.4rem 0.5rem;
+        margin-top: 1rem;
+        padding-top: 0.9rem;
+        border-top: 1px solid var(--line);
+    }
+
+    [data-theme="layar-penuh"] .container > .profile-block .profile-nav a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 0.25rem 0.7rem;
+        background: rgba(252, 251, 248, 0.7);
+        border: 1px solid var(--line);
+    }
+
+    [data-theme="layar-penuh"] .container > .profile-block .profile-nav a.current {
+        background: var(--accent-wash);
+        border-color: var(--accent-soft);
+    }
+
+    [data-theme="layar-penuh"] .container > .profile-block .profile-nav .rss-link {
+        margin-left: 0;
+    }
+
+    [data-theme="layar-penuh"] .container > .profile-block .profile-nav + p,
+    [data-theme="layar-penuh"] .container > .profile-block .profile-nav + .blog-landing-content {
+        margin-top: 1rem;
+    }
+
+    [data-theme="layar-penuh"] .container > .back-link {
+        display: flex;
+        width: 100%;
+        background: var(--sidebar-bg);
+        border-bottom: 1px solid var(--line);
+        padding: 0.9rem 1.25rem;
+        margin: 0;
+    }
+
+    [data-theme="layar-penuh"] .container > .landing-lists,
+    [data-theme="layar-penuh"] .container > .archive,
+    [data-theme="layar-penuh"] .container > .post-full {
+        padding: 1.75rem 1.25rem;
+        margin: 0;
+    }
+
+    [data-theme="layar-penuh"] .container > .landing-lists:not(.post-other-posts) {
+        display: flex;
+        flex-direction: column;
+        gap: 2.25rem;
+    }
+
+    [data-theme="layar-penuh"] .container > .post-other-posts {
+        padding: 0 1.25rem 2.5rem;
+    }
+
+    [data-theme="layar-penuh"] .archive-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+    }
+
+    [data-theme="layar-penuh"] .container > .footer {
+        background: var(--sidebar-bg);
+        border-top: 1px solid var(--line);
+        padding: 1.25rem;
+        margin: 0;
+    }
+
+    [data-theme="layar-penuh"] .container > .footer .footer-row {
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+}

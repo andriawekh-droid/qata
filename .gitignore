@@ -60,3 +60,6 @@ static/sitemap.xml
 
 # Materi promo (animasi iklan) disimpan lokal, tidak ikut repo
 promo/
+
+# Mockup tema HTML lokal (tidak ikut terupload)
+mockups/

@@ -119,3 +119,32 @@ class TestCustomCSS(QataTestCase):
             ).fetchone()
             self.assertEqual(row['theme_preference'], 'light')
             self.assertIsNone(row['custom_css'])
+
+    def test_klasik_and_layar_penuh_themes(self):
+        alice_id = self.create_user('alice', 'alice@example.com', display_name='Alice')
+        self._create_published_post(alice_id)
+        self.assertEqual(self.login('alice').status_code, 302)
+
+        gallery = self.client.get('/dashboard/tema')
+        self.assertEqual(gallery.status_code, 200)
+        gallery_html = gallery.get_data(as_text=True)
+
+        for theme_id in ('klasik', 'layar-penuh'):
+            self.assertIn(f'theme-thumb-{theme_id}', gallery_html)
+            self.assertIn(f'/dashboard/tema/preview/{theme_id}', gallery_html)
+
+            preview = self.client.get(f'/dashboard/tema/preview/{theme_id}')
+            self.assertEqual(preview.status_code, 200)
+            preview_html = preview.get_data(as_text=True)
+            self.assertIn(f'data-theme="{theme_id}"', preview_html)
+            self.assertIn(f'themes/{theme_id}.css', preview_html)
+
+            apply_resp = self.client.post('/dashboard/tema/terapkan', data={'theme': theme_id}, follow_redirects=False)
+            self.assertEqual(apply_resp.status_code, 302)
+
+            for path in ('/alice', '/alice/tulisan', '/alice/tulisan-pertama'):
+                page = self.client.get(path)
+                self.assertEqual(page.status_code, 200)
+                html = page.get_data(as_text=True)
+                self.assertIn(f'data-theme="{theme_id}"', html)
+                self.assertIn(f'themes/{theme_id}.css', html)

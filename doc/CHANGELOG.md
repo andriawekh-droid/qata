@@ -8,6 +8,16 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ## 2026-12-21
 
+### Ditambahkan
+- **Dua tema blog baru berbasis CSS murni: Qata Klasik & Layar Penuh**:
+  - **Qata Klasik** (`static/themes/klasik.css`): menggunakan fon sans-serif bawaan sistem tanpa webfont eksternal, latar putih polos (`#FFFFFF`), dan tautan hijau khas Qata (`#3E5C55`).
+  - **Layar Penuh** (`static/themes/layar-penuh.css`): mendobrak batas lebar 680px dengan tata letak grid 2 kolom layar penuh (sidebar kiri 280px untuk judul/navigasi/bio/footer, kanvas fluida kanan) yang responsif menjadi 1 kolom dengan menu pil di mobile tanpa JavaScript.
+  - Didaftarkan pada `themes.py`, diberi terjemahan ID/EN di `i18n.py`, ditambahkan pratinjau kartu galeri (`.theme-thumb-klasik` & `.theme-thumb-layar-penuh`) di `static/style.css?v=40`, serta cache-busting tema editorial dinaikkan ke `?v=5` di `templates/base.html` (`landing.html` ke `style.css?v=40`). Dilengkapi unit test di `tests/test_custom_css.py`.
+- **Pagination pada halaman arsip Tulisan (`/<username>/tulisan`)**: Membatasi tampilan menjadi **20 tulisan per halaman** baik untuk daftar arsip normal maupun hasil pencarian (`?q=...`), lengkap dengan navigasi Sebelumnya/Berikutnya, informasi halaman, *clamping* otomatis jika parameter `page` melebihi total halaman, serta `<link rel="canonical">` yang menyertakan `?page=...` pada halaman lanjutan (`public.py`, `templates/public/archive.html`, unit test di `tests/test_publish_search.py`).
+
+### Diubah
+- **Kecualikan folder `mockups/` dari Git (`.gitignore`)**: Menambahkan `mockups/` ke `.gitignore` agar berkas mockup tema HTML lokal (seperti rancangan **Qata Klasik** dan tema layar penuh) tidak ikut ter-track atau terunggah ke repositori.
+
 ### Diperbaiki
 - **Tampilan header halaman Tema Blog di mobile (`static/style.css?v=39`)**: Menambahkan `gap: 1rem` dan `flex-wrap: wrap` pada `.dashboard-header`, `flex-wrap: wrap` pada `.theme-card-actions`, serta aturan responsif `@media (max-width: 640px)` agar judul, deskripsi, dan tombol aksi `.theme-header-actions` (Reset ke Tema Bawaan & Kembali ke Dashboard) bertumpuk rapi tanpa teks terjepit atau terpotong ke kanan di layar kecil. Versi cache stylesheet dinaikkan ke `style.css?v=39` di `templates/base.html` dan `templates/landing.html`.
 

@@ -67,6 +67,20 @@ THEMES = [
         'desc_key': 'theme.mesin-tik.desc',
         'css_file': 'themes/mesin-tik.css',
     },
+    {
+        'id': 'klasik',
+        'category': 'editorial',
+        'name_key': 'theme.klasik.name',
+        'desc_key': 'theme.klasik.desc',
+        'css_file': 'themes/klasik.css',
+    },
+    {
+        'id': 'layar-penuh',
+        'category': 'editorial',
+        'name_key': 'theme.layar-penuh.name',
+        'desc_key': 'theme.layar-penuh.desc',
+        'css_file': 'themes/layar-penuh.css',
+    },
 ]
 
 VALID_THEMES = tuple(item['id'] for item in THEMES)

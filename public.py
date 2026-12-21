@@ -366,9 +366,15 @@ def user_archive(username):
         return redir
 
     q = normalize_search_query(request.args.get('q', ''))
+    page = request.args.get('page', 1, type=int)
+    if page is None or page < 1:
+        page = 1
+    per_page = 20
+
     archive = {}
     search_results = None
     total_results = 0
+    total_pages = 1
 
     if q:
         search_rows, total_results = search_posts_fts(
@@ -376,9 +382,20 @@ def user_archive(username):
             user_id=user['id'],
             published_only=True,
             exclude_docs=False,
-            limit=30,
-            offset=0,
+            limit=per_page,
+            offset=(page - 1) * per_page,
         )
+        total_pages = max(1, (total_results + per_page - 1) // per_page)
+        if total_results > 0 and page > total_pages:
+            page = total_pages
+            search_rows, total_results = search_posts_fts(
+                db, q,
+                user_id=user['id'],
+                published_only=True,
+                exclude_docs=False,
+                limit=per_page,
+                offset=(page - 1) * per_page,
+            )
         search_results = []
         for post in search_rows:
             item = dict(post)
@@ -391,14 +408,24 @@ def user_archive(username):
                 item['excerpt'] = extract_excerpt(post['content'] if 'content' in keys else '')
             search_results.append(item)
     else:
+        total_items = db.execute(
+            "SELECT COUNT(*) FROM posts WHERE user_id = ? AND status = 'published'",
+            (user['id'],)
+        ).fetchone()[0]
+        total_pages = max(1, (total_items + per_page - 1) // per_page)
+        if page > total_pages:
+            page = total_pages
+        offset = (page - 1) * per_page
+
         posts = db.execute(
             '''SELECT p.*, COUNT(DISTINCT l.id) as like_count
                FROM posts p
                LEFT JOIN likes l ON p.id = l.post_id
                WHERE p.user_id = ? AND p.status = 'published'
                GROUP BY p.id
-               ORDER BY COALESCE(p.published_at, p.created_at) DESC''',
-            (user['id'],)
+               ORDER BY COALESCE(p.published_at, p.created_at) DESC
+               LIMIT ? OFFSET ?''',
+            (user['id'], per_page, offset)
         ).fetchall()
 
         # Kelompokkan per tahun
@@ -424,6 +451,8 @@ def user_archive(username):
                            user=user,
                            archive=archive,
                            q=q,
+                           page=page,
+                           total_pages=total_pages,
                            search_results=search_results,
                            total_results=total_results,
                            custom_pages=custom_pages,

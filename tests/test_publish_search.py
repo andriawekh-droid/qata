@@ -142,3 +142,55 @@ class TestPublishAndSearch(QataTestCase):
             _ = build_fts_query(tricky)
             r = self.client.get('/jelajahi', query_string={'q': tricky})
             self.assertEqual(r.status_code, 200)
+
+    def test_archive_pagination_and_search_pagination(self):
+        alice_id = self.create_user('alice', 'alice@example.com')
+
+        # Buat 25 tulisan terbit agar melewati batas 20 per halaman
+        for i in range(1, 26):
+            self.create_post(
+                alice_id,
+                f'Catatan Pagination {i:02d}',
+                f'catatan-pagination-{i:02d}',
+                f'Isi tulisan pagination nomor {i:02d} dengan kata kunci seragam.',
+                status='published',
+                published_at=f'2026-12-{i:02d} 10:00:00',
+            )
+
+        # Halaman 1: memuat tulisan terbaru (25..06), tidak memuat 01..05
+        p1 = self.client.get('/alice/tulisan')
+        self.assertEqual(p1.status_code, 200)
+        p1_html = p1.get_data(as_text=True)
+        self.assertIn('Catatan Pagination 25', p1_html)
+        self.assertIn('Catatan Pagination 06', p1_html)
+        self.assertNotIn('Catatan Pagination 05', p1_html)
+        self.assertIn('Halaman 1 dari 2', p1_html)
+        self.assertIn('?page=2', p1_html)
+
+        # Halaman 2: memuat tulisan lama (05..01) & canonical menyertakan ?page=2
+        p2 = self.client.get('/alice/tulisan?page=2')
+        self.assertEqual(p2.status_code, 200)
+        p2_html = p2.get_data(as_text=True)
+        self.assertIn('Catatan Pagination 05', p2_html)
+        self.assertIn('Catatan Pagination 01', p2_html)
+        self.assertNotIn('Catatan Pagination 25', p2_html)
+        self.assertIn('Halaman 2 dari 2', p2_html)
+        self.assertIn('?page=2', p2_html)
+
+        # Nomor halaman melebihi batas di-clamp ke halaman terakhir
+        p_over = self.client.get('/alice/tulisan?page=99')
+        self.assertEqual(p_over.status_code, 200)
+        self.assertIn('Halaman 2 dari 2', p_over.get_data(as_text=True))
+
+        # Pencarian dengan pagination mempertahankan parameter q
+        sp1 = self.client.get('/alice/tulisan?q=seragam')
+        self.assertEqual(sp1.status_code, 200)
+        sp1_html = sp1.get_data(as_text=True)
+        self.assertIn('Halaman 1 dari 2', sp1_html)
+        self.assertIn('q=seragam&amp;page=2', sp1_html)
+
+        sp2 = self.client.get('/alice/tulisan?q=seragam&page=2')
+        self.assertEqual(sp2.status_code, 200)
+        sp2_html = sp2.get_data(as_text=True)
+        self.assertIn('Halaman 2 dari 2', sp2_html)
+        self.assertIn('q=seragam&amp;page=1', sp2_html)
