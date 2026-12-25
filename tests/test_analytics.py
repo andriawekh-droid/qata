@@ -158,6 +158,7 @@ class TestUserAndAdminAnalytics(QataTestCase):
         prem_id = self.create_user('sultan', 'sultan@example.com', is_premium=1)
         self.create_post(free_id, 'Post Gratis', 'post-gratis', 'Satu dua tiga.')
         self.create_post(prem_id, '=SUM(1,1) Post', 'post-premium', 'Empat lima enam.')
+        self.create_post(prem_id, 'Draf Sultan', 'draf-sultan', 'Belum terbit.', status='draft')
 
         self.client.get('/gratis/post-gratis', headers=BROWSER_HEADERS)
         self.client.get('/sultan/post-premium', headers=MOBILE_HEADERS)
@@ -168,6 +169,7 @@ class TestUserAndAdminAnalytics(QataTestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
         self.assertIn('Post Gratis', html)
+        self.assertRegex(html, r'>\s*Draf\s*</span>\s*<span class="sistem-value">0</span>')
         self.assertIn('analytics-locked-box', html)
         self.assertNotIn('google.com', html)
 
@@ -181,6 +183,7 @@ class TestUserAndAdminAnalytics(QataTestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
         self.assertIn('=SUM(1,1) Post', html)
+        self.assertRegex(html, r'>\s*Draf\s*</span>\s*<span class="sistem-value">1</span>')
         self.assertIn('t.co', html)
         self.assertIn('SG', html)
         self.assertNotIn('analytics-locked-box', html)

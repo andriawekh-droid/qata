@@ -8,6 +8,9 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ## 2026-12-25
 
+### Diperbaiki
+- **Kartu Draf kosong di `/dashboard/statistik`**: Memperbaiki salah nama kunci template (`analytics.writing_stats.drafts` → `analytics.writing_stats.draft_posts`) serta menambahkan `| default(0)` pada kartu Ringkasan Menulis (`templates/dashboard/statistik.html`) agar jumlah draf aktual tampil akurat dan tetap menampilkan `0` bila belum ada draf. Dilengkapi asersi unit test di `tests/test_analytics.py`.
+
 ### Ditambahkan
 - **Statistik blog untuk penulis (`/dashboard/statistik`)**: Menambahkan 4 tabel agregasi harian per pengguna (`analytics_user_daily_pages`, `analytics_user_daily_referrers`, `analytics_user_daily_countries`, `analytics_user_daily_devices`) beserta migrasi & *backfill* otomatis dari `analytics_daily_pages` di `database.py`, fungsi agregasi dan ekspor CSV di `analytics.py`, rute `/dashboard/statistik` dan `/dashboard/statistik/ekspor-csv` di `dashboard.py`, template `templates/dashboard/statistik.html`, tautan menu **Statistik** di `templates/dashboard/index.html`, serta terjemahan ID/EN di `i18n.py`. Akun gratis mendapat ringkasan kunjungan (dengan indikator perbandingan periode), suka per periode & total, ringkasan menulis (jumlah tulisan terbit, draf, total kata, rata-rata waktu baca), tren harian, dan daftar halaman/tulisan terpopuler; akun **Premium** (dan Admin) mendapat detail tambahan (sumber klik, negara, perangkat) dan ekspor CSV.
 - **Peningkatan statistik global admin & ekspor CSV (`/dashboard/sistem`)**: Menambahkan perbandingan periode (*delta*), ringkasan pertumbuhan komunitas (pengguna baru, tulisan baru terbit, like baru), proporsi trafik platform vs blog pengguna, daftar blog/penulis terpopuler, serta rute ekspor laporan keseluruhan `GET /dashboard/sistem/ekspor-csv` (`analytics.py`, `dashboard.py`, `templates/dashboard/sistem.html`, `static/style.css?v=41`).

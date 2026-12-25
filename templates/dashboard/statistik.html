@@ -54,19 +54,19 @@
     <div class="sistem-grid">
         <div class="sistem-card">
             <span class="sistem-label">{{ t('stats.published_posts') }}</span>
-            <span class="sistem-value">{{ analytics.writing_stats.published_posts }}</span>
+            <span class="sistem-value">{{ analytics.writing_stats.published_posts | default(0) }}</span>
         </div>
         <div class="sistem-card">
             <span class="sistem-label">{{ t('stats.drafts') }}</span>
-            <span class="sistem-value">{{ analytics.writing_stats.drafts }}</span>
+            <span class="sistem-value">{{ analytics.writing_stats.draft_posts | default(0) }}</span>
         </div>
         <div class="sistem-card">
             <span class="sistem-label">{{ t('stats.total_words') }}</span>
-            <span class="sistem-value">{{ analytics.writing_stats.total_words }}</span>
+            <span class="sistem-value">{{ analytics.writing_stats.total_words | default(0) }}</span>
         </div>
         <div class="sistem-card">
             <span class="sistem-label">{{ t('stats.avg_reading_time') }}</span>
-            <span class="sistem-value">{{ t('stats.reading_min_fmt', mins=analytics.writing_stats.avg_reading_minutes) }}</span>
+            <span class="sistem-value">{{ t('stats.reading_min_fmt', mins=analytics.writing_stats.avg_reading_minutes | default(0)) }}</span>
         </div>
     </div>
 </section>
