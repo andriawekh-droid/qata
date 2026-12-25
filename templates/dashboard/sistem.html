@@ -44,11 +44,14 @@
     <section class="sistem-section">
         <div class="analytics-header">
             <h2>{{ t('sys.analytics_heading') }}</h2>
-            <div class="analytics-ranges">
-                <a href="{{ url_for('dashboard.sistem', range='today') }}#qata" class="analytics-range-btn {% if analytics.range == 'today' %}active{% endif %}">{{ t('sys.range_today') }}</a>
-                <a href="{{ url_for('dashboard.sistem', range='7d') }}#qata" class="analytics-range-btn {% if analytics.range == '7d' %}active{% endif %}">{{ t('sys.range_7d') }}</a>
-                <a href="{{ url_for('dashboard.sistem', range='30d') }}#qata" class="analytics-range-btn {% if analytics.range == '30d' %}active{% endif %}">{{ t('sys.range_30d') }}</a>
-                <a href="{{ url_for('dashboard.sistem', range='all') }}#qata" class="analytics-range-btn {% if analytics.range == 'all' %}active{% endif %}">{{ t('sys.range_all') }}</a>
+            <div class="analytics-header-actions">
+                <div class="analytics-ranges">
+                    <a href="{{ url_for('dashboard.sistem', range='today') }}#qata" class="analytics-range-btn {% if analytics.range == 'today' %}active{% endif %}">{{ t('sys.range_today') }}</a>
+                    <a href="{{ url_for('dashboard.sistem', range='7d') }}#qata" class="analytics-range-btn {% if analytics.range == '7d' %}active{% endif %}">{{ t('sys.range_7d') }}</a>
+                    <a href="{{ url_for('dashboard.sistem', range='30d') }}#qata" class="analytics-range-btn {% if analytics.range == '30d' %}active{% endif %}">{{ t('sys.range_30d') }}</a>
+                    <a href="{{ url_for('dashboard.sistem', range='all') }}#qata" class="analytics-range-btn {% if analytics.range == 'all' %}active{% endif %}">{{ t('sys.range_all') }}</a>
+                </div>
+                <a href="{{ url_for('dashboard.admin_stats_export_csv', range=analytics.range) }}" class="btn btn-secondary btn-sm">{{ t('sys.export_csv') }}</a>
             </div>
         </div>
         <p class="sistem-backup-note">{{ t('sys.analytics_note') }}</p>
@@ -57,6 +60,12 @@
             <div class="sistem-card">
                 <span class="sistem-label">{{ t('sys.period_views') }}</span>
                 <span class="sistem-value">{{ analytics.period_views }}</span>
+                {% if analytics.views_delta %}
+                <span class="analytics-delta is-{{ analytics.views_delta.direction }}">
+                    {% set pct_str = ('+' ~ analytics.views_delta.pct ~ '%') if analytics.views_delta.pct > 0 else (analytics.views_delta.pct ~ '%') %}
+                    {{ t('sys.delta_vs_prev', pct=pct_str) }}
+                </span>
+                {% endif %}
             </div>
             <div class="sistem-card">
                 <span class="sistem-label">{{ t('sys.today_views') }}</span>
@@ -64,7 +73,81 @@
             </div>
         </div>
 
+        <div class="analytics-box">
+            <h3>{{ t('sys.growth_heading') }}</h3>
+            <div class="sistem-grid">
+                <div class="sistem-card">
+                    <span class="sistem-label">{{ t('sys.new_users') }}</span>
+                    <span class="sistem-value">{{ analytics.community_growth.new_users }}</span>
+                </div>
+                <div class="sistem-card">
+                    <span class="sistem-label">{{ t('sys.new_posts') }}</span>
+                    <span class="sistem-value">{{ analytics.community_growth.new_posts }}</span>
+                </div>
+                <div class="sistem-card">
+                    <span class="sistem-label">{{ t('sys.new_likes') }}</span>
+                    <span class="sistem-value">{{ analytics.community_growth.new_likes }}</span>
+                </div>
+            </div>
+        </div>
+
         {% if analytics.period_views > 0 %}
+        <div class="analytics-box">
+            <h3>{{ t('sys.split_heading') }}</h3>
+            <div class="analytics-split-bar" role="img" aria-label="{{ t('sys.split_heading') }}">
+                {% if analytics.traffic_split.platform_pct > 0 %}
+                <div class="analytics-split-platform" data-width="{{ analytics.traffic_split.platform_pct }}" title="{{ t('sys.split_platform') }}: {{ analytics.traffic_split.platform_pct }}%"></div>
+                {% endif %}
+                {% if analytics.traffic_split.blog_pct > 0 %}
+                <div class="analytics-split-blog" data-width="{{ analytics.traffic_split.blog_pct }}" title="{{ t('sys.split_blog') }}: {{ analytics.traffic_split.blog_pct }}%"></div>
+                {% endif %}
+            </div>
+            <div class="analytics-split-legend">
+                <span><i class="analytics-split-dot is-platform"></i> {{ t('sys.split_platform') }}: <strong>{{ analytics.traffic_split.platform_views }}</strong> ({{ analytics.traffic_split.platform_pct }}%)</span>
+                <span><i class="analytics-split-dot is-blog"></i> {{ t('sys.split_blog') }}: <strong>{{ analytics.traffic_split.blog_views }}</strong> ({{ analytics.traffic_split.blog_pct }}%)</span>
+            </div>
+        </div>
+
+        {% if analytics.top_blogs %}
+        {% macro render_blog_row(item) %}
+        <div class="analytics-row">
+            <div class="analytics-row-head">
+                <span class="analytics-row-title">
+                    <a href="/{{ item.username }}" target="_blank" rel="noopener">{{ item.display_name }}</a>
+                    <span class="analytics-row-path">@{{ item.username }}</span>
+                    {% if item.is_premium %}
+                    <span class="analytics-badge">Premium</span>
+                    {% endif %}
+                </span>
+                <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
+            </div>
+            <div class="sistem-bar">
+                <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
+            </div>
+        </div>
+        {% endmacro %}
+        <div class="analytics-box">
+            <h3>{{ t('sys.top_blogs_heading') }}</h3>
+            <div class="analytics-list">
+                {% for item in analytics.top_blogs[:5] %}
+                {{ render_blog_row(item) }}
+                {% endfor %}
+            </div>
+            {% if analytics.top_blogs|length > 5 %}
+            <details class="analytics-more">
+                <summary class="analytics-more-summary">
+                    <span class="analytics-more-closed">{{ t('sys.show_more', count=(analytics.top_blogs|length - 5)) }}</span>
+                    <span class="analytics-more-open">{{ t('sys.show_less') }}</span>
+                </summary>
+                <div class="analytics-list analytics-more-list">
+                    {% for item in analytics.top_blogs[5:] %}
+                    {{ render_blog_row(item) }}
+                    {% endfor %}
+                </div>
+            </details>
+            {% endif %}
+        </div>
+        {% endif %}
         {% if analytics.daily_trend %}
         <div class="analytics-box">
             <h3>{{ t('sys.trend_heading') }}</h3>

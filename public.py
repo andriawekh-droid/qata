@@ -3,7 +3,7 @@ import re
 import mistune
 from flask import Blueprint, render_template, request, abort, jsonify, Response, redirect, url_for, flash, current_app, g
 from database import get_db, normalize_search_query, search_posts_fts, format_search_snippet
-from analytics import record_page_hit
+from analytics import record_page_hit, should_ignore_hit
 from i18n import t, get_lang
 from themes import resolve_theme, custom_css_hash
 
@@ -338,7 +338,7 @@ def user_blog(username):
     raw_bio = (landing_page['content'] if landing_page else '') or user['bio'] or ''
     meta_description = extract_excerpt(raw_bio, max_len=155) or t('blog.meta_default', name=(user['display_name'] or user['username']))
 
-    record_page_hit(db, f"/{user['username']}", 'blog')
+    record_page_hit(db, f"/{user['username']}", 'blog', user_id=user['id'])
 
     return render_template('public/blog.html',
                            user=user,
@@ -445,7 +445,7 @@ def user_archive(username):
 
     meta_description = t('archive.meta_desc', name=(user['display_name'] or user['username']))
 
-    record_page_hit(db, f"/{user['username']}/tulisan", 'archive')
+    record_page_hit(db, f"/{user['username']}/tulisan", 'archive', user_id=user['id'])
 
     return render_template('public/archive.html',
                            user=user,
@@ -490,7 +490,7 @@ def user_about(username):
     raw_about = (page['content'] if page else '') or user['bio'] or ''
     meta_description = extract_excerpt(raw_about, max_len=155) or t('about.meta_desc', name=(user['display_name'] or user['username']))
 
-    record_page_hit(db, f"/{user['username']}/tentang", 'about')
+    record_page_hit(db, f"/{user['username']}/tentang", 'about', user_id=user['id'])
 
     return render_template('public/tentang.html',
                            user=user,
@@ -531,7 +531,7 @@ def user_page(username, slug):
 
     meta_description = extract_excerpt(page['content'], max_len=155) or f"{page['title']} — {user['display_name'] or user['username']}"
 
-    record_page_hit(db, f"/{user['username']}/page/{page['slug']}", 'page')
+    record_page_hit(db, f"/{user['username']}/page/{page['slug']}", 'page', user_id=user['id'])
 
     return render_template('public/page.html',
                            user=user,
@@ -589,10 +589,11 @@ def post_detail(username, slug):
     if post is None:
         abort(404)
 
-    # Catat kunjungan
-    db.execute('INSERT INTO page_views (post_id) VALUES (?)', (post['id'],))
-    record_page_hit(db, f"/{user['username']}/{post['slug']}", 'post', post_id=post['id'], commit=False)
-    db.commit()
+    # Catat kunjungan (abaikan bot, prefetch, dan user yang sedang login)
+    if not should_ignore_hit(request):
+        db.execute('INSERT INTO page_views (post_id) VALUES (?)', (post['id'],))
+        record_page_hit(db, f"/{user['username']}/{post['slug']}", 'post', post_id=post['id'], user_id=user['id'], commit=False)
+        db.commit()
 
     # Cek apakah IP ini sudah like
     ip_hash = hash_ip(request.remote_addr)

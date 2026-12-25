@@ -196,6 +196,55 @@ def init_db():
             PRIMARY KEY (day, device)
         );
 
+        CREATE TABLE IF NOT EXISTS analytics_user_daily_pages (
+            user_id INTEGER NOT NULL,
+            day TEXT NOT NULL,
+            path TEXT NOT NULL,
+            page_type TEXT NOT NULL,
+            post_id INTEGER,
+            views INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, day, path)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_analytics_user_pages_user_day
+            ON analytics_user_daily_pages (user_id, day);
+
+        CREATE INDEX IF NOT EXISTS idx_analytics_user_pages_post
+            ON analytics_user_daily_pages (post_id);
+
+        CREATE TABLE IF NOT EXISTS analytics_user_daily_referrers (
+            user_id INTEGER NOT NULL,
+            day TEXT NOT NULL,
+            referrer TEXT NOT NULL,
+            views INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, day, referrer)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_analytics_user_refs_user_day
+            ON analytics_user_daily_referrers (user_id, day);
+
+        CREATE TABLE IF NOT EXISTS analytics_user_daily_countries (
+            user_id INTEGER NOT NULL,
+            day TEXT NOT NULL,
+            country TEXT NOT NULL,
+            views INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, day, country)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_analytics_user_countries_user_day
+            ON analytics_user_daily_countries (user_id, day);
+
+        CREATE TABLE IF NOT EXISTS analytics_user_daily_devices (
+            user_id INTEGER NOT NULL,
+            day TEXT NOT NULL,
+            device TEXT NOT NULL,
+            views INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, day, device)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_analytics_user_devices_user_day
+            ON analytics_user_daily_devices (user_id, day);
+
         CREATE TABLE IF NOT EXISTS password_reset_tokens (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
@@ -326,6 +375,51 @@ def init_db():
     for u in existing_users:
         ensure_user_default_pages(db, u['id'])
 
+    db.commit()
+
+    backfill_done = db.execute(
+        "SELECT value FROM site_settings WHERE key = 'analytics_user_backfill_done'"
+    ).fetchone()
+    if not backfill_done:
+        backfill_user_analytics_pages(db)
+
+
+def backfill_user_analytics_pages(db):
+    """Backfill data historis analytics_daily_pages ke analytics_user_daily_pages."""
+    # Pass 1: baris dengan post_id yang valid di tabel posts
+    db.execute(
+        '''INSERT INTO analytics_user_daily_pages (user_id, day, path, page_type, post_id, views)
+           SELECT p.user_id, ap.day, ap.path, ap.page_type, ap.post_id, ap.views
+           FROM analytics_daily_pages ap
+           JOIN posts p ON ap.post_id = p.id
+           WHERE ap.post_id IS NOT NULL
+           ON CONFLICT(user_id, day, path) DO UPDATE SET
+               views = MAX(analytics_user_daily_pages.views, excluded.views),
+               post_id = COALESCE(excluded.post_id, analytics_user_daily_pages.post_id)'''
+    )
+
+    # Pass 2: halaman blog/arsip/tentang/custom dan post tanpa post_id cocok
+    users = db.execute('SELECT id, username FROM users').fetchall()
+    username_map = {u['username'].lower(): u['id'] for u in users if u['username']}
+    rows = db.execute(
+        '''SELECT day, path, page_type, post_id, views
+           FROM analytics_daily_pages
+           WHERE page_type NOT IN ('home', 'explore')'''
+    ).fetchall()
+    for row in rows:
+        seg = (row['path'] or '').lstrip('/').split('/', 1)[0].lower()
+        uid = username_map.get(seg)
+        if uid is not None:
+            db.execute(
+                '''INSERT OR IGNORE INTO analytics_user_daily_pages
+                   (user_id, day, path, page_type, post_id, views)
+                   VALUES (?, ?, ?, ?, ?, ?)''',
+                (uid, row['day'], row['path'], row['page_type'], row['post_id'], row['views']),
+            )
+
+    db.execute(
+        "INSERT OR REPLACE INTO site_settings (key, value) VALUES ('analytics_user_backfill_done', '1')"
+    )
     db.commit()
 
 def ensure_user_default_pages(db, user_id):

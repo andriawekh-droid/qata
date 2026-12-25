@@ -6,6 +6,26 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
+## 2026-12-25
+
+### Ditambahkan
+- **Statistik blog untuk penulis (`/dashboard/statistik`)**: Menambahkan 4 tabel agregasi harian per pengguna (`analytics_user_daily_pages`, `analytics_user_daily_referrers`, `analytics_user_daily_countries`, `analytics_user_daily_devices`) beserta migrasi & *backfill* otomatis dari `analytics_daily_pages` di `database.py`, fungsi agregasi dan ekspor CSV di `analytics.py`, rute `/dashboard/statistik` dan `/dashboard/statistik/ekspor-csv` di `dashboard.py`, template `templates/dashboard/statistik.html`, tautan menu **Statistik** di `templates/dashboard/index.html`, serta terjemahan ID/EN di `i18n.py`. Akun gratis mendapat ringkasan kunjungan (dengan indikator perbandingan periode), suka per periode & total, ringkasan menulis (jumlah tulisan terbit, draf, total kata, rata-rata waktu baca), tren harian, dan daftar halaman/tulisan terpopuler; akun **Premium** (dan Admin) mendapat detail tambahan (sumber klik, negara, perangkat) dan ekspor CSV.
+- **Peningkatan statistik global admin & ekspor CSV (`/dashboard/sistem`)**: Menambahkan perbandingan periode (*delta*), ringkasan pertumbuhan komunitas (pengguna baru, tulisan baru terbit, like baru), proporsi trafik platform vs blog pengguna, daftar blog/penulis terpopuler, serta rute ekspor laporan keseluruhan `GET /dashboard/sistem/ekspor-csv` (`analytics.py`, `dashboard.py`, `templates/dashboard/sistem.html`, `static/style.css?v=41`).
+- **Unit test analitik (`tests/test_analytics.py`)**: Menguji isolasi data per penulis, pengecualian user login/admin dan bot, *backfill* otomatis, pembatasan fitur Gratis vs Premium, ekspor CSV aman dari injeksi formula, metrik baru admin, serta pembersihan data saat tulisan/pengguna dihapus.
+
+### Diubah
+- **Pengecualian kunjungan pengguna yang sedang login**: Fungsi `should_ignore_hit()` di `analytics.py` dan pemanggilan pencatatan di `public.py` kini mengabaikan kunjungan dari setiap akun yang sedang login (termasuk pemilik blog dan admin) agar angka statistik di `page_views`, analitik global, dan analitik penulis tetap bersih.
+- **Pembersihan data saat penghapusan (`dashboard.py`)**: Menghapus tulisan kini mengosongkan `post_id` pada tabel agregasi analitik global maupun per-user, dan menghapus pengguna kini membersihkan seluruh baris `analytics_user_daily_*` miliknya.
+
+---
+
+## 2026-12-24
+
+### Ditambahkan
+- **Mockup konsep logo Natal** (mockups/qata-logo-natal.html): pratinjau dua arah desain, yaitu topi Santa di huruf Q dan ekor Q berbentuk ranting cemara dengan bintang emas, dalam versi terang dan gelap. Hanya mockup, logo asli belum diubah.
+
+---
+
 ## 2026-12-21
 
 ### Ditambahkan

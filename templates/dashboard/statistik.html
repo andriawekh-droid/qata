@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t('stats.title') }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>{{ t('stats.heading') }}</h1>
+    </div>
+    <div class="analytics-header-actions">
+        {% if is_premium_user %}
+        <a href="{{ url_for('dashboard.user_stats_export_csv', range=analytics.range) }}" class="btn btn-secondary">{{ t('stats.export_csv') }}</a>
+        {% endif %}
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">{{ t('profile.back') }}</a>
+    </div>
+</div>
+
+<section class="sistem-section">
+    <div class="analytics-header">
+        <div class="analytics-ranges">
+            <a href="{{ url_for('dashboard.user_stats', range='today') }}" class="analytics-range-btn {% if analytics.range == 'today' %}active{% endif %}">{{ t('sys.range_today') }}</a>
+            <a href="{{ url_for('dashboard.user_stats', range='7d') }}" class="analytics-range-btn {% if analytics.range == '7d' %}active{% endif %}">{{ t('sys.range_7d') }}</a>
+            <a href="{{ url_for('dashboard.user_stats', range='30d') }}" class="analytics-range-btn {% if analytics.range == '30d' %}active{% endif %}">{{ t('sys.range_30d') }}</a>
+            <a href="{{ url_for('dashboard.user_stats', range='all') }}" class="analytics-range-btn {% if analytics.range == 'all' %}active{% endif %}">{{ t('sys.range_all') }}</a>
+        </div>
+    </div>
+    <p class="sistem-backup-note">{{ t('stats.note') }}</p>
+
+    <div class="sistem-grid analytics-summary-grid">
+        <div class="sistem-card">
+            <span class="sistem-label">{{ t('stats.period_views') }}</span>
+            <span class="sistem-value">{{ analytics.period_views }}</span>
+            {% if analytics.views_delta %}
+            <span class="analytics-delta is-{{ analytics.views_delta.direction }}">
+                {% set pct_str = ('+' ~ analytics.views_delta.pct ~ '%') if analytics.views_delta.pct > 0 else (analytics.views_delta.pct ~ '%') %}
+                {{ t('stats.delta_vs_prev', pct=pct_str) }}
+            </span>
+            {% endif %}
+        </div>
+        <div class="sistem-card">
+            <span class="sistem-label">{{ t('stats.today_views') }}</span>
+            <span class="sistem-value">{{ analytics.today_views }}</span>
+        </div>
+        <div class="sistem-card">
+            <span class="sistem-label">{{ t('stats.period_likes') }}</span>
+            <span class="sistem-value">{{ analytics.period_likes }}</span>
+            <span class="sistem-sub">{{ t('stats.total_likes_sub', total=analytics.total_likes) }}</span>
+        </div>
+    </div>
+</section>
+
+<section class="sistem-section">
+    <h2>{{ t('stats.writing_heading') }}</h2>
+    <div class="sistem-grid">
+        <div class="sistem-card">
+            <span class="sistem-label">{{ t('stats.published_posts') }}</span>
+            <span class="sistem-value">{{ analytics.writing_stats.published_posts }}</span>
+        </div>
+        <div class="sistem-card">
+            <span class="sistem-label">{{ t('stats.drafts') }}</span>
+            <span class="sistem-value">{{ analytics.writing_stats.drafts }}</span>
+        </div>
+        <div class="sistem-card">
+            <span class="sistem-label">{{ t('stats.total_words') }}</span>
+            <span class="sistem-value">{{ analytics.writing_stats.total_words }}</span>
+        </div>
+        <div class="sistem-card">
+            <span class="sistem-label">{{ t('stats.avg_reading_time') }}</span>
+            <span class="sistem-value">{{ t('stats.reading_min_fmt', mins=analytics.writing_stats.avg_reading_minutes) }}</span>
+        </div>
+    </div>
+</section>
+
+<section class="sistem-section">
+    {% if analytics.period_views > 0 %}
+        {% if analytics.daily_trend %}
+        <div class="analytics-box">
+            <h3>{{ t('sys.trend_heading') }}</h3>
+            <div class="analytics-chart" role="img" aria-label="{{ t('sys.trend_heading') }}">
+                {% for d in analytics.daily_trend %}
+                <div class="analytics-bar-col" title="{{ d.day }}: {{ d.views }}">
+                    <div class="analytics-bar-track">
+                        <div class="analytics-bar-fill" data-height="{{ d.pct }}"></div>
+                    </div>
+                    <span class="analytics-bar-label">{% if loop.first or loop.last or loop.index0 % 5 == 0 %}{{ d.label }}{% endif %}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% macro render_page_row(item) %}
+        <div class="analytics-row">
+            <div class="analytics-row-head">
+                <span class="analytics-row-title">
+                    <a href="{{ item.path }}" target="_blank" rel="noopener">{{ item.post_title or item.path }}</a>
+                    <span class="analytics-badge">{{ t('sys.page_' + ('custom' if item.page_type == 'page' else item.page_type)) }}</span>
+                    {% if item.post_id and item.like_count > 0 %}
+                    <span class="analytics-badge">{{ t('stats.likes_badge', count=item.like_count) }}</span>
+                    {% endif %}
+                    {% if item.post_title %}
+                    <span class="analytics-row-path">{{ item.path }}</span>
+                    {% endif %}
+                </span>
+                <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
+            </div>
+            <div class="sistem-bar">
+                <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
+            </div>
+        </div>
+        {% endmacro %}
+
+        <div class="analytics-box">
+            <h3>{{ t('stats.top_pages_heading') }}</h3>
+            <div class="analytics-list">
+                {% for item in analytics.top_pages[:5] %}
+                {{ render_page_row(item) }}
+                {% endfor %}
+            </div>
+            {% if analytics.top_pages|length > 5 %}
+            <details class="analytics-more">
+                <summary class="analytics-more-summary">
+                    <span class="analytics-more-closed">{{ t('sys.show_more', count=(analytics.top_pages|length - 5)) }}</span>
+                    <span class="analytics-more-open">{{ t('sys.show_less') }}</span>
+                </summary>
+                <div class="analytics-list analytics-more-list">
+                    {% for item in analytics.top_pages[5:] %}
+                    {{ render_page_row(item) }}
+                    {% endfor %}
+                </div>
+            </details>
+            {% endif %}
+        </div>
+
+        {% if is_premium_user %}
+            {% macro render_ref_row(item) %}
+            <div class="analytics-row">
+                <div class="analytics-row-head">
+                    <span class="analytics-row-title">
+                        {% if item.referrer == 'direct' %}
+                            {{ t('sys.ref_direct') }}
+                        {% elif item.referrer == 'internal' %}
+                            {{ t('sys.ref_internal') }}
+                        {% else %}
+                            {{ item.referrer }}
+                        {% endif %}
+                    </span>
+                    <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
+                </div>
+                <div class="sistem-bar">
+                    <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
+                </div>
+            </div>
+            {% endmacro %}
+
+            {% macro render_country_row(item) %}
+            <div class="analytics-row">
+                <div class="analytics-row-head">
+                    <span class="analytics-row-title">
+                        {{ t('sys.country_unknown') if item.code == 'UNKNOWN' else item.name }}
+                        {% if item.code != 'UNKNOWN' %}
+                        <span class="analytics-badge">{{ item.code }}</span>
+                        {% endif %}
+                    </span>
+                    <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
+                </div>
+                <div class="sistem-bar">
+                    <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
+                </div>
+            </div>
+            {% endmacro %}
+
+            <div class="analytics-cols">
+                <div class="analytics-box">
+                    <h3>{{ t('sys.top_referrers_heading') }}</h3>
+                    <div class="analytics-list">
+                        {% for item in analytics.top_referrers[:5] %}
+                        {{ render_ref_row(item) }}
+                        {% endfor %}
+                    </div>
+                    {% if analytics.top_referrers|length > 5 %}
+                    <details class="analytics-more">
+                        <summary class="analytics-more-summary">
+                            <span class="analytics-more-closed">{{ t('sys.show_more', count=(analytics.top_referrers|length - 5)) }}</span>
+                            <span class="analytics-more-open">{{ t('sys.show_less') }}</span>
+                        </summary>
+                        <div class="analytics-list analytics-more-list">
+                            {% for item in analytics.top_referrers[5:] %}
+                            {{ render_ref_row(item) }}
+                            {% endfor %}
+                        </div>
+                    </details>
+                    {% endif %}
+                </div>
+
+                <div class="analytics-box">
+                    <h3>{{ t('sys.top_countries_heading') }}</h3>
+                    <div class="analytics-list">
+                        {% for item in analytics.top_countries[:5] %}
+                        {{ render_country_row(item) }}
+                        {% endfor %}
+                    </div>
+                    {% if analytics.top_countries|length > 5 %}
+                    <details class="analytics-more">
+                        <summary class="analytics-more-summary">
+                            <span class="analytics-more-closed">{{ t('sys.show_more', count=(analytics.top_countries|length - 5)) }}</span>
+                            <span class="analytics-more-open">{{ t('sys.show_less') }}</span>
+                        </summary>
+                        <div class="analytics-list analytics-more-list">
+                            {% for item in analytics.top_countries[5:] %}
+                            {{ render_country_row(item) }}
+                            {% endfor %}
+                        </div>
+                    </details>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="analytics-box">
+                <h3>{{ t('sys.devices_heading') }}</h3>
+                <div class="analytics-list">
+                    {% for item in analytics.devices %}
+                    <div class="analytics-row">
+                        <div class="analytics-row-head">
+                            <span class="analytics-row-title">{{ t('sys.device_' + item.device) }}</span>
+                            <span class="analytics-row-meta">{{ item.views }} ({{ item.pct }}%)</span>
+                        </div>
+                        <div class="sistem-bar">
+                            <div class="sistem-bar-fill" data-width="{{ item.bar_pct }}"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    {% else %}
+        <p class="sistem-backup-note">{{ t('stats.empty_msg') }}</p>
+    {% endif %}
+
+    {% if not is_premium_user %}
+    <div class="analytics-locked-box">
+        <h3>{{ t('stats.details_locked_heading') }}</h3>
+        <p>{{ t('stats.details_locked_desc') }}</p>
+        <p class="analytics-locked-items">{{ t('stats.details_locked_items') }}</p>
+        <a href="{{ url_for('dashboard.donasi') }}" class="btn btn-secondary">{{ t('stats.details_locked_cta') }}</a>
+    </div>
+    {% endif %}
+</section>
+
+<script nonce="{{ csp_nonce }}">
+document.querySelectorAll('[data-width]').forEach(function(el) {
+    el.style.width = el.getAttribute('data-width') + '%';
+});
+document.querySelectorAll('[data-height]').forEach(function(el) {
+    el.style.height = el.getAttribute('data-height') + '%';
+});
+</script>
+{% endblock %}

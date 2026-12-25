@@ -11,10 +11,15 @@ from urllib.parse import urlsplit
 import bcrypt
 import mistune
 from PIL import Image, ImageOps
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, make_response, jsonify, current_app, send_from_directory, send_file
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, make_response, jsonify, current_app, send_from_directory, send_file, Response
 from flask_login import login_required, current_user
 from database import get_db, update_sitemap, ensure_user_default_pages, normalize_search_query, search_posts_fts
-from analytics import get_global_analytics
+from analytics import (
+    get_global_analytics,
+    get_user_analytics,
+    build_user_analytics_csv,
+    build_global_analytics_csv,
+)
 from auth import get_registration_mode, MODE_VALID, PASSWORD_MIN, PASSWORD_MAX_BYTES
 from i18n import t, get_lang, WIB
 from themes import (
@@ -349,6 +354,8 @@ def delete_post(post_id):
 
     db.execute('DELETE FROM likes WHERE post_id = ?', (post_id,))
     db.execute('DELETE FROM page_views WHERE post_id = ?', (post_id,))
+    db.execute('UPDATE analytics_daily_pages SET post_id = NULL WHERE post_id = ?', (post_id,))
+    db.execute('UPDATE analytics_user_daily_pages SET post_id = NULL WHERE post_id = ?', (post_id,))
     db.execute('DELETE FROM posts WHERE id = ?', (post_id,))
     db.commit()
     update_sitemap()
@@ -866,6 +873,12 @@ def admin_delete_user(user_id):
     for post in post_ids:
         db.execute('DELETE FROM likes WHERE post_id = ?', (post['id'],))
         db.execute('DELETE FROM page_views WHERE post_id = ?', (post['id'],))
+        db.execute('UPDATE analytics_daily_pages SET post_id = NULL WHERE post_id = ?', (post['id'],))
+
+    db.execute('DELETE FROM analytics_user_daily_pages WHERE user_id = ?', (user_id,))
+    db.execute('DELETE FROM analytics_user_daily_referrers WHERE user_id = ?', (user_id,))
+    db.execute('DELETE FROM analytics_user_daily_countries WHERE user_id = ?', (user_id,))
+    db.execute('DELETE FROM analytics_user_daily_devices WHERE user_id = ?', (user_id,))
 
     db.execute('DELETE FROM posts WHERE user_id = ?', (user_id,))
     db.execute('DELETE FROM pages WHERE user_id = ?', (user_id,))
@@ -1069,6 +1082,77 @@ def sistem():
         analytics=analytics,
         backup_history=_list_backup_history(),
     )
+
+
+@dashboard_bp.route('/statistik')
+@login_required
+def user_stats():
+    db = get_db()
+    is_premium_user = bool(current_user.is_premium or current_user.is_admin)
+    range_key = request.args.get('range', '30d').strip().lower()
+    analytics = get_user_analytics(
+        db,
+        current_user.id,
+        range_key=range_key,
+        lang=get_lang(),
+        include_details=is_premium_user,
+    )
+    return render_template(
+        'dashboard/statistik.html',
+        analytics=analytics,
+        is_premium_user=is_premium_user,
+    )
+
+
+@dashboard_bp.route('/statistik/ekspor-csv')
+@login_required
+def user_stats_export_csv():
+    if not (current_user.is_premium or current_user.is_admin):
+        abort(403)
+
+    db = get_db()
+    range_key = request.args.get('range', '30d').strip().lower()
+    lang = get_lang()
+    analytics = get_user_analytics(
+        db,
+        current_user.id,
+        range_key=range_key,
+        lang=lang,
+        include_details=True,
+    )
+    csv_body = build_user_analytics_csv(analytics, current_user.username, lang=lang)
+    today = datetime.now(WIB).strftime('%Y-%m-%d')
+    filename = f"qata-statistik-{current_user.username}-{analytics['range']}-{today}.csv"
+
+    resp = Response(csv_body, mimetype='text/csv; charset=utf-8')
+    resp.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return _apply_no_store_headers(resp)
+
+
+@dashboard_bp.route('/sistem/ekspor-csv')
+@login_required
+def admin_stats_export_csv():
+    if not current_user.is_admin:
+        abort(403)
+
+    db = get_db()
+    range_key = request.args.get('range', '30d').strip().lower()
+    lang = get_lang()
+    stats_summary = {
+        'total_users': db.execute('SELECT COUNT(*) FROM users').fetchone()[0],
+        'total_posts': db.execute('SELECT COUNT(*) FROM posts WHERE status = "published"').fetchone()[0],
+        'total_drafts': db.execute('SELECT COUNT(*) FROM posts WHERE status = "draft"').fetchone()[0],
+        'total_views': db.execute('SELECT COUNT(*) FROM page_views').fetchone()[0],
+        'total_likes': db.execute('SELECT COUNT(*) FROM likes').fetchone()[0],
+    }
+    analytics = get_global_analytics(db, range_key=range_key, lang=lang)
+    csv_body = build_global_analytics_csv(analytics, stats_summary, lang=lang)
+    today = datetime.now(WIB).strftime('%Y-%m-%d')
+    filename = f"qata-statistik-global-{analytics['range']}-{today}.csv"
+
+    resp = Response(csv_body, mimetype='text/csv; charset=utf-8')
+    resp.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return _apply_no_store_headers(resp)
 
 BACKUP_HISTORY_RE = re.compile(r'^qata_\d{8}_\d{6}\.db$')
 BACKUP_HISTORY_LIMIT = 10
