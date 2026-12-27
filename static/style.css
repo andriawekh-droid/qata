@@ -2196,7 +2196,7 @@ td.post-actions { display: table-cell; white-space: nowrap; }
 
 .landing-explore-cta {
     margin-top: 2.5rem;
-    text-align: center;
+    text-align: left;
 }
 
 /* ==========================================================================

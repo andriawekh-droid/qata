@@ -8,6 +8,9 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ## 2026-12-27
 
+### Diubah
+- **Perataan kiri tombol "Jelajahi tulisan lainnya →" (`static/style.css?v=42`)**: Mengubah `.landing-explore-cta` dari `text-align: center` menjadi `text-align: left` agar sejajar dengan daftar tulisan di atasnya pada halaman utama Qata, serta menaikkan versi *cache-busting* menjadi `style.css?v=42` di `templates/landing.html` dan `templates/base.html`.
+
 ### Dihapus
 - **Bagian Tulisan Populer di halaman utama Qata dan beranda blog pengguna**: Menghapus blok daftar **Tulisan populer** dari `templates/public/index.html` (`/`) dan blok **Populer** dari `templates/public/blog.html` (`/<username>` serta pratinjau tema `/dashboard/tema/preview/<theme_id>`), termasuk kueri SQL `popular_posts` terkait di `public.py` dan `dashboard.py`, serta kunci terjemahan yang tidak lagi terpakai (`landing.popular_posts`, `blog.popular`) di `i18n.py`. Kondisi tampilan kosong pada `templates/public/blog.html` disederhanakan menjadi `{% if not recent_posts %}`. Tombol **Jelajahi tulisan lainnya →**, tab filter **Populer** di `/jelajahi`, dan tabel analitik terpopuler di dashboard tetap dipertahankan.
 
