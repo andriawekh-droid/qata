@@ -72,37 +72,6 @@
         </div>
     </div>
     {% endif %}
-
-    {% if popular_posts %}
-    <div>
-        <h2 class="section-label">{{ t('landing.popular_posts') }}</h2>
-        <div class="post-list">
-            {% for post in popular_posts %}
-            <article class="post-row">
-                <h3>
-                    <a href="{{ blog_url(post['username'], '/' ~ post['slug'], is_premium=(post['is_premium'] or post['is_admin'])) }}">
-                        {{ post['title'] }}
-                    </a>
-                </h3>
-                <div class="meta">
-                    <a href="{{ blog_url(post['username'], '', is_premium=(post['is_premium'] or post['is_admin'])) }}">@{{ post['username'] }}</a>
-                    <span class="dot">&middot;</span>
-                    <span>{{ (post['published_at'] or post['created_at']) | waktu_relatif }}</span>
-                    <span class="dot">&middot;</span>
-                    <span>{{ post['reading_time'] }} {{ t('post.min_read') }}</span>
-                    {% if post['like_count'] > 0 %}
-                    <span class="dot">&middot;</span>
-                    <span class="heart-stat">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.6-9.4-9A5.1 5.1 0 0 1 12 6a5.1 5.1 0 0 1 9.4 5c-2.4 4.4-9.4 9-9.4 9Z"/></svg>
-                        {{ post['like_count'] }}
-                    </span>
-                    {% endif %}
-                </div>
-            </article>
-            {% endfor %}
-        </div>
-    </div>
-    {% endif %}
 </div>
 
 <div class="landing-explore-cta">

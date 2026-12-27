@@ -106,19 +106,6 @@ def index():
            LIMIT 3'''
     ).fetchall()
 
-    # 3 tulisan populer dari semua user (kecuali akun dokumentasi 'docs')
-    popular_posts = db.execute(
-        '''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
-           COUNT(DISTINCT l.id) as like_count
-           FROM posts p
-           JOIN users u ON p.user_id = u.id
-           LEFT JOIN likes l ON p.id = l.post_id
-           WHERE p.status = 'published' AND u.is_active = 1 AND u.username != 'docs'
-           GROUP BY p.id
-           ORDER BY like_count DESC, COALESCE(p.published_at, p.created_at) DESC
-           LIMIT 3'''
-    ).fetchall()
-
     lang = get_lang()
     def get_localized_setting(key):
         if lang == 'en':
@@ -153,7 +140,6 @@ def index():
 
     return render_template('public/index.html',
                            recent_posts=recent_posts,
-                           popular_posts=popular_posts,
                            settings=settings,
                            footer_links=footer_links,
                            meta_description=meta_description)
@@ -311,18 +297,6 @@ def user_blog(username):
         (user['id'],)
     ).fetchall()
 
-    # 3 tulisan populer
-    popular_posts = db.execute(
-        '''SELECT p.*, COUNT(DISTINCT l.id) as like_count
-           FROM posts p
-           LEFT JOIN likes l ON p.id = l.post_id
-           WHERE p.user_id = ? AND p.status = 'published'
-           GROUP BY p.id
-           ORDER BY like_count DESC, COALESCE(p.published_at, p.created_at) DESC
-           LIMIT 3''',
-        (user['id'],)
-    ).fetchall()
-
     # Ambil page landing user kalau ada
     landing_page = db.execute(
         'SELECT * FROM pages WHERE user_id = ? AND type = ?',
@@ -343,7 +317,6 @@ def user_blog(username):
     return render_template('public/blog.html',
                            user=user,
                            recent_posts=recent_posts,
-                           popular_posts=popular_posts,
                            landing_page=landing_page,
                            custom_pages=custom_pages,
                            meta_description=meta_description,

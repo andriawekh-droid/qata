@@ -6,6 +6,19 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
+## 2026-12-27
+
+### Dihapus
+- **Bagian Tulisan Populer di halaman utama Qata dan beranda blog pengguna**: Menghapus blok daftar **Tulisan populer** dari `templates/public/index.html` (`/`) dan blok **Populer** dari `templates/public/blog.html` (`/<username>` serta pratinjau tema `/dashboard/tema/preview/<theme_id>`), termasuk kueri SQL `popular_posts` terkait di `public.py` dan `dashboard.py`, serta kunci terjemahan yang tidak lagi terpakai (`landing.popular_posts`, `blog.popular`) di `i18n.py`. Kondisi tampilan kosong pada `templates/public/blog.html` disederhanakan menjadi `{% if not recent_posts %}`. Tombol **Jelajahi tulisan lainnya →**, tab filter **Populer** di `/jelajahi`, dan tabel analitik terpopuler di dashboard tetap dipertahankan.
+
+### Ditambahkan
+- **Unit test peniadaan bagian Tulisan Populer (`tests/test_publish_search.py`)**: Menambahkan pengujian `test_landing_and_user_blog_hide_popular_posts_section` untuk memastikan `/` dan `/<username>` tidak menampilkan bagian populer, `/<username>` tanpa tulisan tetap menampilkan status kosong, pratinjau tema Koran bebas dari label Populer, dan tab `/jelajahi?filter=populer` tetap berfungsi.
+
+### Diperbaiki
+- **Tata letak grid tema Koran saat hanya satu daftar (`static/themes/koran.css`, `templates/base.html`)**: Menambahkan aturan `[data-theme="koran"] .landing-lists > div:only-child { grid-column: 1 / -1; }` agar daftar **Terbaru** membentang penuh satu kolom pada layar desktop (`min-width: 680px`), serta menaikkan versi *cache-busting* stylesheet tema editorial menjadi `?v=6`.
+
+---
+
 ## 2026-12-25
 
 ### Diperbaiki

@@ -97,6 +97,10 @@
         padding-right: 28px;
     }
 
+    [data-theme="koran"] .landing-lists > div:only-child {
+        grid-column: 1 / -1;
+    }
+
     [data-theme="koran"] .landing-lists > div:nth-child(2) {
         border-left: 1px solid var(--line);
         padding-left: 28px;

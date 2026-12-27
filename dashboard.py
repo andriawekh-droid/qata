@@ -1638,17 +1638,6 @@ def preview_theme(theme_id):
         (user['id'],)
     ).fetchall()
 
-    popular_posts = db.execute(
-        '''SELECT p.*, COUNT(DISTINCT l.id) as like_count
-           FROM posts p
-           LEFT JOIN likes l ON p.id = l.post_id
-           WHERE p.user_id = ? AND p.status = 'published'
-           GROUP BY p.id
-           ORDER BY like_count DESC, COALESCE(p.published_at, p.created_at) DESC
-           LIMIT 3''',
-        (user['id'],)
-    ).fetchall()
-
     landing_page = db.execute(
         'SELECT * FROM pages WHERE user_id = ? AND type = ?',
         (user['id'], 'landing')
@@ -1663,7 +1652,6 @@ def preview_theme(theme_id):
         'public/blog.html',
         user=user,
         recent_posts=recent_posts,
-        popular_posts=popular_posts,
         landing_page=landing_page,
         custom_pages=custom_pages,
         meta_description='',

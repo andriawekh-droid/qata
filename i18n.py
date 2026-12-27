@@ -148,7 +148,6 @@ TRANSLATIONS = {
         'landing.meta_default': 'Platform blogging minimalis yang berfokus pada ketenangan tulisan dan kenyamanan membaca.',
         'landing.already_account': 'Sudah punya akun?',
         'landing.recent_posts': 'Tulisan terbaru',
-        'landing.popular_posts': 'Tulisan populer',
         'landing.explore_more': 'Jelajahi tulisan lainnya →',
         'post.min_read': 'mnt baca',
 
@@ -180,7 +179,6 @@ TRANSLATIONS = {
         # Public Blog, Archive, About, Page, Post, 404
         'blog.meta_default': 'Tulisan dan catatan oleh {name} di Qata.',
         'blog.recent': 'Terbaru',
-        'blog.popular': 'Populer',
         'blog.empty': 'Belum ada tulisan yang diterbitkan.',
         'archive.title': 'Tulisan — {name}',
         'archive.meta_desc': 'Arsip seluruh tulisan oleh {name} di Qata.',
@@ -821,7 +819,6 @@ TRANSLATIONS = {
         'landing.meta_default': 'A minimalist blogging platform focused on calm writing and comfortable reading.',
         'landing.already_account': 'Already have an account?',
         'landing.recent_posts': 'Recent posts',
-        'landing.popular_posts': 'Popular posts',
         'landing.explore_more': 'Explore more posts →',
         'post.min_read': 'min read',
 
@@ -853,7 +850,6 @@ TRANSLATIONS = {
         # Public Blog, Archive, About, Page, Post, 404
         'blog.meta_default': 'Writing and notes by {name} on Qata.',
         'blog.recent': 'Recent',
-        'blog.popular': 'Popular',
         'blog.empty': 'No published posts yet.',
         'archive.title': 'Posts — {name}',
         'archive.meta_desc': 'Complete archive of posts by {name} on Qata.',

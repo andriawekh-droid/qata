@@ -194,3 +194,54 @@ class TestPublishAndSearch(QataTestCase):
         sp2_html = sp2.get_data(as_text=True)
         self.assertIn('Halaman 2 dari 2', sp2_html)
         self.assertIn('q=seragam&amp;page=1', sp2_html)
+
+    def test_landing_and_user_blog_hide_popular_posts_section(self):
+        alice_id = self.create_user('alice', 'alice@example.com')
+        self.create_user('emptyuser', 'empty@example.com')
+        post_id = self.create_post(
+            alice_id,
+            'Tulisan Sangat Disukai',
+            'tulisan-sangat-disukai',
+            'Isi tulisan yang memiliki like.',
+            status='published',
+            published_at='2026-12-20 10:00:00',
+        )
+        with self.app.app_context():
+            db = get_db()
+            db.execute(
+                'INSERT INTO likes (post_id, ip_hash) VALUES (?, ?)',
+                (post_id, 'hash-uji-1'),
+            )
+            db.commit()
+
+        # Landing page Qata (/)
+        landing_resp = self.client.get('/')
+        self.assertEqual(landing_resp.status_code, 200)
+        landing_html = landing_resp.get_data(as_text=True)
+        self.assertIn('Tulisan terbaru', landing_html)
+        self.assertIn('Tulisan Sangat Disukai', landing_html)
+        self.assertIn('Jelajahi tulisan lainnya', landing_html)
+        self.assertNotIn('Tulisan populer', landing_html)
+
+        # Beranda blog pengguna (/<username>)
+        blog_resp = self.client.get('/alice')
+        self.assertEqual(blog_resp.status_code, 200)
+        blog_html = blog_resp.get_data(as_text=True)
+        self.assertIn('<h2 class="section-label">Terbaru</h2>', blog_html)
+        self.assertIn('Tulisan Sangat Disukai', blog_html)
+        self.assertNotIn('<h2 class="section-label">Populer</h2>', blog_html)
+
+        # Beranda blog pengguna tanpa tulisan tetap menampilkan empty state
+        empty_resp = self.client.get('/emptyuser')
+        self.assertEqual(empty_resp.status_code, 200)
+        self.assertIn('Belum ada tulisan yang diterbitkan.', empty_resp.get_data(as_text=True))
+
+        # Pratinjau tema Koran tidak menampilkan bagian Populer
+        self.assertEqual(self.login('alice').status_code, 302)
+        preview_resp = self.client.get('/dashboard/tema/preview/koran')
+        self.assertEqual(preview_resp.status_code, 200)
+        self.assertNotIn('<h2 class="section-label">Populer</h2>', preview_resp.get_data(as_text=True))
+
+        # Tab filter Populer di /jelajahi tetap berjalan
+        explore_pop = self.client.get('/jelajahi?filter=populer')
+        self.assertEqual(explore_pop.status_code, 200)
