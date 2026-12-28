@@ -6,6 +6,13 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
+## 2026-12-29
+
+### Diubah
+- **Nama pembuat di footer landing page (`templates/landing.html`)**: Mengubah teks tautan nama pembuat pada footer halaman utama dari `awekh` menjadi `@awekh` (URL tujuan `blog_url('awekh', is_premium=True)` tetap tidak berubah).
+
+---
+
 ## 2026-12-27
 
 ### Diubah
