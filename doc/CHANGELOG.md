@@ -6,6 +6,16 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
+## 2026-12-31
+
+### Ditambahkan
+- **Dokumen rencana penerapan fitur custom domain (`doc/rencana-custom-domain.md`)**: Menambahkan dokumen perencanaan teknis untuk implementasi custom domain di Qata menggunakan Cloudflare for SaaS, mencakup prasyarat infrastruktur/DNS, skema migrasi database, pembaruan middleware routing & `blog_url()`, redirect kanonis SEO, UI dashboard, serta checklist eksekusi.
+
+### Diubah
+- **Whitelist dokumen rencana custom domain di `.gitignore`**: Menambahkan `!doc/rencana-custom-domain.md` agar dokumen perencanaan ikut ter-track di repositori Git.
+
+---
+
 ## 2026-12-29
 
 ### Diubah
