@@ -12,6 +12,7 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 - **Dokumen rencana penerapan fitur custom domain (`doc/rencana-custom-domain.md`)**: Menambahkan dokumen perencanaan teknis untuk implementasi custom domain di Qata menggunakan Cloudflare for SaaS, mencakup prasyarat infrastruktur/DNS, skema migrasi database, pembaruan middleware routing & `blog_url()`, redirect kanonis SEO, UI dashboard, serta checklist eksekusi.
 
 ### Diubah
+- **Finalisasi dokumen rencana custom domain (`doc/rencana-custom-domain.md`)**: Memperbarui dokumen perencanaan ke skema final 4 paket (**Premium Tahunan** Rp 50rb/\$5, **Premium Sekali Bayar** Rp 250rb/\$25, **Platinum Tahunan** Rp 100rb/\$10, **Platinum Sekali Bayar** Rp 500rb/\$50) dengan pendekatan **BYOD + link *affiliate*** registrar, panduan setup DNS & cek propagasi DNS via DoH di dashboard, perlindungan status *Lifetime* bagi pengguna Premium lama (Rp 25rb), fitur **kode diskon**, aturan upgrade (pro-rata sisa masa aktif +1 tahun untuk Tahunan → Tahunan; tanpa potongan pro-rata menuju Sekali Bayar), serta pengingat email H-30/H-7/H-1 dan auto-expire tepat pas H-1 (belum dieksekusi).
 - **Whitelist dokumen rencana custom domain di `.gitignore`**: Menambahkan `!doc/rencana-custom-domain.md` agar dokumen perencanaan ikut ter-track di repositori Git.
 
 ---

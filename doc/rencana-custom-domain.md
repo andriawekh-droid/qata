@@ -129,14 +129,94 @@ Perluas `SubdomainRouterMiddleware` (atau ganti namanya menjadi `HostRouterMiddl
 
 ---
 
-## 4. Checklist Eksekusi di Rumah
+## 4. Skema Paket, Harga, Upgrade, & Kode Diskon
 
+> **Status:** Skema final disepakati — **belum dieksekusi**.
+
+### Pendekatan Custom Domain (BYOD + Affiliate)
+- Qata **tidak menjual domain sendiri**. Pengguna membeli domain di registrar pilihannya masing-masing (*bring your own domain* / BYOD).
+- Qata menyediakan **link *affiliate*** ke beberapa penyedia domain populer (mis. DomaiNesia, Niagahoster, Rumahweb, Namecheap, Porkbun).
+- Di halaman checkout & dashboard pengaturan domain, tampilkan:
+  - **Panduan langkah setup DNS** per registrar (mis. `CNAME` ke `fallback.qata.blog` untuk subdomain, atau `CNAME flattening`/`ALIAS` untuk apex domain + `TXT` verifikasi bila diminta Cloudflare).
+  - **Tombol Cek Propagasi DNS & Status SSL** langsung di dashboard menggunakan **DNS-over-HTTPS** (`https://cloudflare-dns.com/dns-query`) dan API Cloudflare for SaaS, menampilkan status DNS serta status sertifikat SSL secara jelas.
+
+### 4 Opsi Paket (Metode Pembayaran Tetap QRIS / PayPal + Konfirmasi Admin)
+
+| Paket | Harga | Fitur | Masa Aktif |
+| :--- | :---: | :--- | :--- |
+| **Premium Tahunan** | **Rp 50.000 / \$5** per tahun | Fitur Premium saat ini & yang akan datang | 1 tahun sejak dikonfirmasi admin; otomatis turun ke Gratis saat jatuh tempo jika tidak diperpanjang. |
+| **Premium Sekali Bayar** | **Rp 250.000 / \$25** | Fitur Premium saat ini & yang akan datang | Aktif selamanya setelah dikonfirmasi admin. |
+| **Platinum Tahunan** | **Rp 100.000 / \$10** per tahun | Semua fitur Premium Tahunan + Custom Domain (BYOD) | 1 tahun sejak dikonfirmasi admin; otomatis turun ke Gratis saat jatuh tempo jika tidak diperpanjang. |
+| **Platinum Sekali Bayar** | **Rp 500.000 / \$50** | Semua fitur Premium Sekali Bayar + Custom Domain (BYOD) | Aktif selamanya setelah dikonfirmasi admin. |
+
+### Status Pengguna Premium Lama (Rp 25.000)
+- Pengguna yang sudah menyumbang Rp 25.000 sebelum skema baru ini berlaku otomatis tetap melekat sebagai **Premium Sekali Bayar (*Lifetime* / *Early Supporter*)**.
+- Jika ingin naik ke paket **Platinum**, admin dapat memberikan harga khusus melalui fitur **kode diskon**.
+
+### Aturan Upgrade Paket
+- **Tahunan → Tahunan** (mis. Premium Tahunan → Platinum Tahunan):
+  - Harga paket baru **dikurangi kredit pro-rata sisa masa aktif** langganan sebelumnya: `kredit = harga_paket_lama * (sisa_hari / 365)`.
+  - Masa aktif paket baru menjadi **+1 tahun penuh (365 hari)** sejak aktivasi upgrade.
+- **Menuju Sekali Bayar (*Lifetime*)**:
+  - **Tidak dikurangi pro-rata sisa langganan tahunan** (bayar harga penuh paket Sekali Bayar, kecuali jika memakai **kode diskon**).
+  - *Catatan:* Untuk pemegang **Premium Sekali Bayar** yang naik ke **Platinum Sekali Bayar**, cukup bayar selisihnya (atau gunakan kode diskon khusus *Early Supporter*).
+
+### Fitur Kode Diskon (*Promo Code*)
+- Admin dapat membuat dan mengelola kode diskon di panel Admin:
+  - Tipe potongan: nominal tetap (`Rp` / `\$`) atau persentase (`%`).
+  - Opsional: berlaku untuk paket tertentu saja atau semua paket.
+  - Opsional: batas jumlah pemakaian (`max_uses`) dan tanggal kedaluwarsa (`expires_at`).
+  - Status aktif/nonaktif.
+- Pengguna memasukkan kode diskon di halaman checkout/donasi → nominal tagihan otomatis dipotong sebelum membayar lewat QRIS/PayPal, dan kode yang dipakai tercatat pada riwayat pembayaran.
+
+---
+
+## 5. Mekanisme Penagihan, Pengingat, & Auto-Expire
+
+Alur ini menyesuaikan infrastruktur Qata saat ini (`SQLite`, `mailer.py`, serta verifikasi QRIS/PayPal manual di `/dashboard/donasi`):
+
+### Tambahan Skema Database (saat nanti dieksekusi)
+- Pada tabel `users`:
+  - `plan_tier TEXT NOT NULL DEFAULT 'free'` (`free` / `premium` / `platinum`)
+  - `plan_billing TEXT NOT NULL DEFAULT 'none'` (`none` / `annual` / `lifetime`)
+  - `plan_expires_at TEXT` (`NULL` untuk gratis/selamanya; terisi tanggal untuk paket tahunan)
+  - Kolom `is_premium` tetap disinkronkan otomatis agar kompatibel dengan seluruh kode dan template yang sudah ada.
+- Tabel baru `discount_codes`:
+  - `id`, `code` (unik), `discount_type` (`percent` / `fixed_idr` / `fixed_usd`), `discount_value`, `applicable_plans` (opsional), `max_uses` (opsional), `used_count`, `expires_at` (opsional), `is_active`, `created_at`.
+- Penambahan kolom pada tabel pembayaran (`payments` / `invoices`):
+  - `plan_tier`, `plan_billing`, `discount_code_id`, `discount_amount`, `prorata_credit`, `amount_final`.
+
+### Pengingat & Penurunan Status Otomatis (Cron Job Harian)
+Skrip ringan `scripts/check_renewals.py` dijalankan sekali sehari lewat cron di VPS:
+1. **Pengingat dimulai 1 bulan sebelum jatuh tempo:**
+   - **H-30**, **H-7**, dan **H-1**: kirim email pengingat perpanjangan via `mailer.py` beserta tautan ke halaman checkout/perpanjangan.
+   - Di dashboard pengguna, tampilkan banner pengingat selama memasuki rentang 30 hari sebelum jatuh tempo.
+2. **Penurunan status otomatis (tanpa *grace period* setelah tenggat):**
+   - Tepat saat tenggat **H-1** berakhir / melewati tanggal kedaluwarsa tanpa perpanjangan, akun otomatis turun ke **Gratis** (`plan_tier = 'free'`, `plan_billing = 'none'`, `is_premium = 0`).
+   - Untuk pengguna Platinum, routing custom domain otomatis dinonaktifkan—**tulisan dan akun tidak dihapus** dan blog tetap dapat diakses lewat `qata.blog/<username>`.
+3. **Pembersihan kuota Cloudflare (H+30):**
+   - Custom hostname di Cloudflare API baru dihapus pada **H+30** setelah jatuh tempo agar bila pengguna memperpanjang tidak lama kemudian, sertifikat SSL tidak perlu diterbitkan ulang dari awal.
+
+---
+
+## 6. Checklist Eksekusi di Rumah
+
+> **Belum dieksekusi.** Gunakan checklist ini saat sudah siap mulai menerapkan fitur Custom Domain, skema 4 paket, kode diskon, dan pengingat otomatis.
+
+### Infrastruktur & Persiapan Non-Teknis
 - [ ] Aktifkan **Cloudflare for SaaS** di dashboard Cloudflare `qata.blog` & buat **Fallback Origin** (`fallback.qata.blog`).
 - [ ] Buat **Cloudflare API Token** dan tambahkan variabel env (`CF_ZONE_ID`, `CF_API_TOKEN`, `QATA_CUSTOM_DOMAIN_TARGET`, `QATA_CUSTOM_DOMAIN_ENABLED`).
 - [ ] Sesuaikan konfigurasi **Nginx** di VPS agar meneruskan host dinamis.
-- [ ] Tambahkan kolom & indeks `custom_domain*` di `database.py`.
-- [ ] Buat helper validasi & klien Cloudflare API (`custom_domains.py`).
+- [ ] Siapkan daftar **link *affiliate*** penyedia domain (DomaiNesia, Niagahoster, Rumahweb, Namecheap, Porkbun, dll.) untuk ditampilkan di checkout & panduan domain.
+
+### Implementasi Kode
+- [ ] Tambahkan kolom & indeks `custom_domain*`, `plan_tier`, `plan_billing`, `plan_expires_at`, serta tabel `discount_codes` (dan kolom paket/diskon/pro-rata pada pembayaran) di `database.py`.
+- [ ] Buat migrasi data agar seluruh pengguna Premium lama (Rp 25.000) otomatis tercatat sebagai `plan_tier='premium'`, `plan_billing='lifetime'`, `plan_expires_at=NULL`.
+- [ ] Buat helper validasi, klien Cloudflare API, & pengecekan propagasi DNS via DoH (`custom_domains.py`).
 - [ ] Perbarui middleware routing & `blog_url()` di `app.py` serta `_check_subdomain_redirect()` di `public.py`.
-- [ ] Tambahkan UI pengaturan di `dashboard.py` + template + terjemahan `i18n.py`.
-- [ ] Tulis unit test di `tests/test_custom_domain.py` dan pastikan semua test lulus.
+- [ ] Perbarui halaman checkout/donasi untuk 4 paket (Premium/Platinum Tahunan & Sekali Bayar), perhitungan kredit pro-rata upgrade Tahunan → Tahunan, input **kode diskon**, serta panduan setup DNS + link *affiliate*.
+- [ ] Tambahkan UI pengaturan custom domain & tombol **Cek Propagasi DNS & SSL** di `dashboard.py` + template + terjemahan `i18n.py`.
+- [ ] Tambahkan panel Admin untuk manajemen custom domain, konfirmasi paket/upgrade, dan CRUD **kode diskon**.
+- [ ] Buat skrip cron `scripts/check_renewals.py` untuk pengingat H-30/H-7/H-1 via `mailer.py`, auto-expire ke Gratis pas H-1, dan pembersihan custom hostname Cloudflare pada H+30.
+- [ ] Tulis unit test (`tests/test_custom_domain.py`, termasuk tes paket, upgrade pro-rata, kode diskon, dan auto-expire) dan pastikan semua test lulus.
 - [ ] Perbarui `doc/CHANGELOG.md` dan dokumentasi pengguna sebelum deploy.
