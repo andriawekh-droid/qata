@@ -873,6 +873,51 @@ def admin_toggle_premium(user_id):
     flash(t('admin.msg_premium_toggled', username=target['username'], state=state), 'sukses')
     return redirect(url_for('dashboard.admin_index'))
 
+@dashboard_bp.route('/admin/set-plan/<int:user_id>', methods=['POST'])
+@login_required
+def admin_set_plan(user_id):
+    if not current_user.is_admin:
+        abort(403)
+
+    db = get_db()
+    target = db.execute('SELECT id, username, is_admin, custom_domain FROM users WHERE id = ?', (user_id,)).fetchone()
+    if not target:
+        flash(t('admin.err_user_not_found'), 'error')
+        return redirect(url_for('dashboard.admin_index'))
+    if target['is_admin']:
+        flash(t('admin.err_admin_premium_locked'), 'error')
+        return redirect(url_for('dashboard.admin_index'))
+
+    plan_key = request.form.get('plan_key', '').strip().lower()
+    if plan_key == 'free':
+        db.execute(
+            '''UPDATE users
+               SET is_premium = 0, plan_tier = 'free', plan_billing = 'none',
+                   plan_expires_at = NULL, plan_reminder_stage = 0
+               WHERE id = ?''',
+            (user_id,)
+        )
+    else:
+        plan = get_plan(plan_key)
+        if not plan:
+            flash(t('payment.err_invalid_plan'), 'error')
+            return redirect(url_for('dashboard.admin_index'))
+        new_expires = compute_new_expiry(None, 'free', 'none', plan['tier'], plan['billing'])
+        db.execute(
+            '''UPDATE users
+               SET is_premium = 1, can_upload_image = 1,
+                   plan_tier = ?, plan_billing = ?, plan_expires_at = ?,
+                   plan_reminder_stage = 0,
+                   premium_since = COALESCE(premium_since, CURRENT_TIMESTAMP)
+               WHERE id = ?''',
+            (plan['tier'], plan['billing'], new_expires, user_id)
+        )
+    db.commit()
+    custom_domain_cache.invalidate(target['custom_domain'])
+    update_sitemap()
+    flash(f"Paket @{target['username']} diperbarui menjadi {plan_key}.", 'sukses')
+    return redirect(url_for('dashboard.admin_index'))
+
 @dashboard_bp.route('/admin/reset-password/<int:user_id>', methods=['GET', 'POST'])
 @login_required
 def admin_reset_password(user_id):

@@ -158,10 +158,35 @@ Qata tidak menggunakan pelacak eksternal. Password disimpan dalam bentuk terenkr
 
 ---
 
-## 12. Kontak & Bantuan
+## 12. Paket Premium & Platinum, Kode Diskon, & Custom Domain
+
+Mulai Januari 2027, Qata menyediakan 4 pilihan paket (metode pembayaran QRIS atau PayPal dengan verifikasi admin di menu **Dashboard → Premium & Donasi**):
+
+| Paket | Harga | Keterangan |
+|---|---|---|
+| **Premium Tahunan** | Rp 50.000 / \$5 per tahun | Upload gambar, subdomain `<username>.qata.blog`, analitik detail, dan fitur Premium mendatang. |
+| **Premium Sekali Bayar** | Rp 250.000 / \$25 | Seluruh fitur Premium aktif selamanya. |
+| **Platinum Tahunan** | Rp 100.000 / \$10 per tahun | Seluruh fitur Premium + **Custom Domain** pribadi (beli domain sendiri / BYOD). |
+| **Platinum Sekali Bayar** | Rp 500.000 / \$50 | Seluruh fitur Premium + **Custom Domain** aktif selamanya. |
+
+- **Kode Diskon:** Bila memiliki kode promo, masukkan pada kolom **Kode Diskon** di halaman checkout lalu klik **Terapkan** sebelum membayar.
+- **Upgrade Paket:** Upgrade **Tahunan → Tahunan** otomatis dikurangi kredit pro-rata sisa hari langganan sebelumnya dan masa aktif menjadi +1 tahun penuh. Upgrade menuju **Sekali Bayar** tidak dikurangi pro-rata.
+- **Pengingat & Perpanjangan:** Pengguna paket tahunan mendapat banner di dashboard serta email pengingat **H-30, H-7, dan H-1**. Jika tidak diperpanjang hingga tenggat waktu, akun otomatis kembali ke Gratis tanpa menghapus tulisan.
+- **Pengguna Premium lama (Rp 25.000):** Tetap aktif selamanya sebagai **Premium Sekali Bayar**.
+
+### Cara Menghubungkan Custom Domain (Platinum)
+1. Buka **Dashboard → Custom Domain**.
+2. Masukkan nama domain pribadi Anda (mis. `blog.namaku.com` atau `namaku.com`), lalu klik **Hubungkan Domain**.
+3. Di panel DNS registrar Anda (Cloudflare, DomaiNesia, Niagahoster, Rumahweb, Namecheap, Porkbun, dll.), tambahkan record `CNAME` mengarah ke `fallback.qata.blog` (serta record `TXT` bila ditampilkan).
+   - Untuk *apex domain* (`namaku.com`), gunakan registrar yang mendukung *CNAME flattening* / `ALIAS` / `ANAME` (seperti Cloudflare DNS).
+4. Kembali ke **Dashboard → Custom Domain** dan klik **Cek Propagasi DNS & SSL** hingga status berubah menjadi **Aktif**.
+
+---
+
+## 13. Kontak & Bantuan
 
 Jika mengalami masalah atau butuh bantuan, hubungi pengelola platform secara langsung.
 
 ---
 
-*Panduan ini berlaku untuk versi platform per Juni 2026.*
+*Panduan ini berlaku untuk versi platform per Januari 2027.*

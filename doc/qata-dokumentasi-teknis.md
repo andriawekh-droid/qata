@@ -216,4 +216,23 @@ Backup otomatis berjalan setiap hari pukul 02:00 via cron job.
 
 ---
 
-*Dokumentasi ini mencerminkan kondisi platform per Juni 2026.*
+## 10. Custom Domain (Cloudflare for SaaS), Skema 4 Paket, & Cron Pengingat
+
+### Arsitektur Custom Domain
+- Terminasi SSL/TLS untuk domain pengguna ditangani **Cloudflare for SaaS** dengan *Fallback Origin* `fallback.qata.blog` (A record proxied ke VPS).
+- Nginx di VPS menerima host dinamis melalui `listen 443 ssl http2 default_server;` dan `server_name qata.blog www.qata.blog *.qata.blog _;`, meneruskan header `Host`, `X-Forwarded-Host`, dan `X-Forwarded-Proto`.
+- Variabel environment utama di `/etc/qata.env`: `CF_ZONE_ID`, `CF_API_TOKEN`, `QATA_CUSTOM_DOMAIN_TARGET`, `QATA_CUSTOM_DOMAIN_ENABLED`.
+
+### Modul Utama
+- **`custom_domains.py`**: validasi & normalisasi hostname, `CustomDomainCache` (TTL 60 detik), klien API Cloudflare for SaaS (tambah/cek/hapus hostname), dan pengecekan propagasi DNS via Cloudflare DoH.
+- **`plans.py`**: katalog 4 paket (`premium_annual`, `premium_lifetime`, `platinum_annual`, `platinum_lifetime`), validasi kode diskon (`discount_codes`), perhitungan kredit pro-rata upgrade Tahunan → Tahunan, dan penghitungan masa aktif baru.
+- **`scripts/check_renewals.py`**: skrip cron harian (memuat `/etc/qata.env`) untuk mengirim pengingat idempoten **H-30 / H-7 / H-1** via `mailer.py`, menurunkan paket tahunan yang jatuh tempo ke Gratis (mempertahankan `custom_domain_cf_id` sementara), dan menghapus custom hostname Cloudflare pada **H+30**.
+
+### Contoh Crontab Harian (08:00 WIB / 01:00 UTC)
+```cron
+0 1 * * * cd /var/www/qata && /var/www/qata/venv/bin/python scripts/check_renewals.py >> /var/log/qata-renewals.log 2>&1
+```
+
+---
+
+*Dokumentasi ini mencerminkan kondisi platform per Januari 2027.*

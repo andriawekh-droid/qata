@@ -8,12 +8,16 @@
         <h1>{{ t('admin.heading') }}</h1>
         <span class="badge badge-published">{{ t('admin.badge') }}</span>
     </div>
-    <a href="{{ url_for('dashboard.admin_payments') }}" class="btn">
-        {{ t('admin.payments_btn') }}
-        {% if pending_payments_count %}
-        <span class="badge badge-pending-count">{{ pending_payments_count }}</span>
-        {% endif %}
-    </a>
+    <div class="admin-header-actions">
+        <a href="{{ url_for('dashboard.admin_payments') }}" class="btn">
+            {{ t('admin.payments_btn') }}
+            {% if pending_payments_count %}
+            <span class="badge badge-pending-count">{{ pending_payments_count }}</span>
+            {% endif %}
+        </a>
+        <a href="{{ url_for('dashboard.admin_domains') }}" class="btn btn-secondary">{{ t('dash.menu_admin_domains') }}</a>
+        <a href="{{ url_for('dashboard.admin_discounts') }}" class="btn btn-secondary">{{ t('dash.menu_admin_discounts') }}</a>
+    </div>
 </div>
 
 <section class="admin-panel">
@@ -77,18 +81,34 @@
                     </td>
                     <td>
                         {% if user['is_admin'] %}
-                            <span class="badge badge-premium">{{ t('admin.premium_admin') }}</span>
+                            <span class="badge badge-platinum">{{ t('admin.premium_admin') }}</span>
                         {% else %}
-                            <form method="POST" action="{{ url_for('dashboard.admin_toggle_premium', user_id=user['id']) }}" class="d-inline">
-                                {% if user['is_premium'] %}
-                                    <button type="submit" class="badge badge-premium btn-toggle">
-                                        {{ t('admin.premium_active') }}
-                                    </button>
+                            {% set u_tier = user['plan_tier'] or ('premium' if user['is_premium'] else 'free') %}
+                            {% set u_bill = user['plan_billing'] or ('lifetime' if user['is_premium'] else 'none') %}
+                            {% set u_key = (u_tier ~ '_' ~ u_bill) if u_tier in ('premium', 'platinum') else 'free' %}
+                            <div>
+                                {% if u_tier == 'platinum' %}
+                                    <span class="badge badge-platinum">{{ t('dash.platinum_badge') }}</span>
+                                {% elif u_tier == 'premium' or user['is_premium'] %}
+                                    <span class="badge badge-premium">{{ t('admin.premium_active') }}</span>
                                 {% else %}
-                                    <button type="submit" class="badge badge-draft btn-toggle">
-                                        {{ t('admin.premium_free') }}
-                                    </button>
+                                    <span class="badge badge-draft">{{ t('admin.premium_free') }}</span>
                                 {% endif %}
+                            </div>
+                            {% if u_tier in ('premium', 'platinum') %}
+                            <div class="admin-plan-meta">
+                                {{ t('plan.billing_lifetime') if u_bill == 'lifetime' else (t('plan.billing_annual') ~ (': ' ~ user['plan_expires_at'] if user['plan_expires_at'] else '')) }}
+                            </div>
+                            {% endif %}
+                            <form method="POST" action="{{ url_for('dashboard.admin_set_plan', user_id=user['id']) }}" class="admin-plan-form">
+                                <select name="plan_key" class="admin-plan-select" aria-label="Paket @{{ user['username'] }}">
+                                    <option value="free" {% if u_key == 'free' %}selected{% endif %}>Gratis</option>
+                                    <option value="premium_annual" {% if u_key == 'premium_annual' %}selected{% endif %}>Premium Thn</option>
+                                    <option value="premium_lifetime" {% if u_key == 'premium_lifetime' %}selected{% endif %}>Premium Life</option>
+                                    <option value="platinum_annual" {% if u_key == 'platinum_annual' %}selected{% endif %}>Platinum Thn</option>
+                                    <option value="platinum_lifetime" {% if u_key == 'platinum_lifetime' %}selected{% endif %}>Platinum Life</option>
+                                </select>
+                                <button type="submit" class="btn-link">Set</button>
                             </form>
                         {% endif %}
                     </td>
