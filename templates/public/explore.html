@@ -94,7 +94,7 @@
         {% for post in posts %}
         <article class="post-row explore-post-card">
             <h3>
-                <a href="{{ blog_url(post['username'], '/' ~ post['slug'], is_premium=(post['is_premium'] or post['is_admin'])) }}">
+                <a href="{{ blog_url(post, '/' ~ post['slug']) }}">
                     {{ post['title'] }}
                 </a>
             </h3>
@@ -104,7 +104,7 @@
             <p class="explore-excerpt">{{ post['excerpt'] }}</p>
             {% endif %}
             <div class="meta">
-                <a href="{{ blog_url(post['username'], '', is_premium=(post['is_premium'] or post['is_admin'])) }}" class="author-link">
+                <a href="{{ blog_url(post) }}" class="author-link">
                     @{{ post['username'] }}
                     {% if post['display_name'] and post['display_name'] != post['username'] %}
                         <span class="author-display">({{ post['display_name'] }})</span>

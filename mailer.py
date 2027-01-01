@@ -163,6 +163,75 @@ def send_password_reset_email(to_email, username, reset_url, lang='id', ttl_minu
     )
 
 
+def send_renewal_reminder_email(to_email, username, plan_tier, expires_at, days_left, renew_url, lang='id'):
+    """Kirim email pengingat perpanjangan paket tahunan (H-30 / H-7 / H-1)."""
+    safe_username = html.escape(str(username), quote=True)
+    safe_tier = html.escape(str(plan_tier or 'premium').capitalize(), quote=True)
+    safe_exp = html.escape(str(expires_at), quote=True)
+    safe_url = html.escape(str(renew_url), quote=True)
+    lang_code = (lang or 'id').strip().lower()
+
+    if lang_code == 'en':
+        subject = f'Your Qata {plan_tier.capitalize()} plan expires in {days_left} day(s)'
+        heading = 'Plan renewal reminder'
+        intro = (
+            f'Hi @{safe_username}, your <strong>{safe_tier}</strong> annual plan '
+            f'will expire in <strong>{days_left} day(s)</strong> (on {safe_exp}).'
+        )
+        detail = 'If not renewed before the expiration date, your account will automatically revert to the Free plan (your posts and blog remain safe).'
+        cta_label = 'Renew Plan'
+        text_body = (
+            f'Hi @{username},\n\n'
+            f'Your Qata {plan_tier.capitalize()} annual plan expires in {days_left} day(s) ({expires_at}).\n'
+            f'Renew here: {renew_url}\n\n'
+            f'If not renewed before expiration, your account will automatically revert to Free.\n'
+        )
+    else:
+        subject = f'Pengingat: paket {plan_tier.capitalize()} Qata berakhir dalam {days_left} hari'
+        heading = 'Pengingat perpanjangan paket'
+        intro = (
+            f'Halo @{safe_username}, masa aktif paket <strong>{safe_tier}</strong> tahunan Anda '
+            f'akan berakhir dalam <strong>{days_left} hari</strong> (pada {safe_exp}).'
+        )
+        detail = 'Jika tidak diperpanjang sebelum tenggat waktu, akun otomatis kembali ke paket Gratis. Seluruh tulisan dan blog Anda tetap aman.'
+        cta_label = 'Perpanjang Paket'
+        text_body = (
+            f'Halo @{username},\n\n'
+            f'Paket {plan_tier.capitalize()} tahunan Qata Anda akan berakhir dalam {days_left} hari ({expires_at}).\n'
+            f'Perpanjang di sini: {renew_url}\n\n'
+            f'Jika tidak diperpanjang sebelum tenggat waktu, akun otomatis kembali ke paket Gratis.\n'
+        )
+
+    html_body = f'''<!DOCTYPE html>
+<html lang="{html.escape(lang_code, quote=True)}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{html.escape(subject)}</title>
+</head>
+<body style="margin:0;padding:32px 16px;background-color:#faf9f5;color:#1c1b18;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.6;">
+  <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e6e3da;border-radius:8px;padding:32px 28px;">
+    <p style="margin:0 0 20px;font-size:15px;font-weight:600;letter-spacing:0.02em;color:#1c1b18;">Qata</p>
+    <h1 style="margin:0 0 14px;font-size:21px;font-weight:600;color:#1c1b18;">{heading}</h1>
+    <p style="margin:0 0 14px;font-size:15px;color:#3a3832;">{intro}</p>
+    <p style="margin:0 0 22px;font-size:14px;color:#68645b;">{detail}</p>
+    <p style="margin:0 0 20px;">
+      <a href="{safe_url}" style="display:inline-block;padding:11px 20px;background-color:#1c1b18;color:#faf9f5;text-decoration:none;border-radius:6px;font-size:14px;font-weight:500;">{cta_label}</a>
+    </p>
+    <hr style="border:none;border-top:1px solid #ece9e0;margin:20px 0;">
+    <p style="margin:0;font-size:12px;color:#8a8579;word-break:break-all;">{safe_url}</p>
+  </div>
+</body>
+</html>'''
+
+    return send_email(
+        to=to_email,
+        subject=subject,
+        html_body=html_body,
+        text_body=text_body,
+    )
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Uji kirim email Qata melalui Resend API.')
     parser.add_argument('--to', required=True, help='Alamat email tujuan')

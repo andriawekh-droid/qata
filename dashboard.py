@@ -21,6 +21,28 @@ from analytics import (
     build_global_analytics_csv,
 )
 from auth import get_registration_mode, MODE_VALID, PASSWORD_MIN, PASSWORD_MAX_BYTES
+from custom_domains import (
+    cf_is_configured,
+    cf_create_custom_hostname,
+    cf_get_custom_hostname,
+    cf_delete_custom_hostname,
+    check_dns_propagation,
+    custom_domain_cache,
+    is_plan_expired,
+    user_has_custom_domain_entitlement,
+    validate_custom_domain,
+)
+from plans import (
+    PLAN_CATALOG,
+    PLAN_ORDER,
+    get_plan,
+    get_plan_key,
+    validate_discount_code,
+    calculate_upgrade_quote,
+    compute_new_expiry,
+    days_until_expiry,
+    normalize_discount_code,
+)
 from i18n import t, get_lang, WIB
 from themes import (
     THEMES,
@@ -47,29 +69,45 @@ MIN_PREMIUM_AMOUNT = 25000
 MIN_PREMIUM_USD = 3
 MAX_PROOF_SIZE = 8 * 1024 * 1024  # 8 MB batas bukti transfer
 
+def _get_user_plan_row(db, user_id):
+    return db.execute(
+        '''SELECT id, username, is_premium, is_admin, can_upload_image,
+                  plan_tier, plan_billing, plan_expires_at,
+                  custom_domain, custom_domain_verified, custom_domain_token,
+                  custom_domain_cf_id, custom_domain_verified_at
+           FROM users WHERE id = ?''',
+        (user_id,)
+    ).fetchone()
+
 def user_is_premium(db, user):
     if not getattr(user, 'is_authenticated', False):
         return False
-    if getattr(user, 'is_admin', False) or getattr(user, 'is_premium', False):
+    if getattr(user, 'is_admin', False):
         return True
-    row = db.execute('SELECT is_premium, is_admin FROM users WHERE id = ?', (user.id,)).fetchone()
-    if row:
-        keys = row.keys()
-        if (row['is_admin'] if 'is_admin' in keys else 0) or (row['is_premium'] if 'is_premium' in keys else 0):
-            return True
-    return False
+    row = _get_user_plan_row(db, user.id)
+    if not row:
+        return False
+    if row['is_admin']:
+        return True
+    billing = (row['plan_billing'] or 'none').strip().lower()
+    if billing == 'annual' and is_plan_expired(row['plan_expires_at']):
+        return False
+    return bool(row['is_premium'] or (row['plan_tier'] or 'free') in ('premium', 'platinum'))
 
 def user_can_upload_image(db, user):
     if not getattr(user, 'is_authenticated', False):
         return False
-    if getattr(user, 'is_admin', False) or getattr(user, 'is_premium', False):
+    if getattr(user, 'is_admin', False):
         return True
-    row = db.execute('SELECT can_upload_image, is_premium, is_admin FROM users WHERE id = ?', (user.id,)).fetchone()
-    if row:
-        keys = row.keys()
-        if (row['is_admin'] if 'is_admin' in keys else 0) or (row['is_premium'] if 'is_premium' in keys else 0) or (row['can_upload_image'] if 'can_upload_image' in keys else 0):
-            return True
-    return False
+    row = _get_user_plan_row(db, user.id)
+    if not row:
+        return False
+    if row['is_admin']:
+        return True
+    billing = (row['plan_billing'] or 'none').strip().lower()
+    if billing == 'annual' and is_plan_expired(row['plan_expires_at']):
+        return bool(row['can_upload_image'])
+    return bool(row['can_upload_image'] or row['is_premium'] or (row['plan_tier'] or 'free') in ('premium', 'platinum'))
 
 @dashboard_bp.context_processor
 def inject_dashboard_context():
@@ -77,19 +115,44 @@ def inject_dashboard_context():
         return {
             'can_upload_image': False,
             'is_premium_user': False,
+            'is_platinum_user': False,
+            'user_plan_tier': 'free',
+            'user_plan_billing': 'none',
+            'user_plan_expires_at': None,
+            'renewal_days_left': None,
             'pending_payments_count': 0,
             'registration_mode': 'open',
         }
     db = get_db()
-    can_upload = user_can_upload_image(db, current_user)
-    is_prem = user_is_premium(db, current_user)
+    row = _get_user_plan_row(db, current_user.id)
+    is_admin = bool(row['is_admin']) if row else bool(getattr(current_user, 'is_admin', False))
+    tier = (row['plan_tier'] if row and row['plan_tier'] else 'free').strip().lower()
+    billing = (row['plan_billing'] if row and row['plan_billing'] else 'none').strip().lower()
+    expires_at = row['plan_expires_at'] if row else None
+    expired = (billing == 'annual' and is_plan_expired(expires_at))
+    if expired and not is_admin:
+        tier = 'free'
+        billing = 'none'
+    is_prem = is_admin or (not expired and bool((row['is_premium'] if row else 0) or tier in ('premium', 'platinum')))
+    is_plat = user_has_custom_domain_entitlement(row) if row else is_admin
+    can_upload = is_prem or bool(row['can_upload_image'] if row else 0)
+    renewal_days = None
+    if billing == 'annual' and expires_at and not is_admin:
+        left = days_until_expiry(expires_at)
+        if left is not None and 0 <= left <= 30:
+            renewal_days = left
     pending_count = 0
-    if getattr(current_user, 'is_admin', False):
-        row = db.execute("SELECT COUNT(*) FROM payments WHERE status = 'pending'").fetchone()
-        pending_count = row[0] if row else 0
+    if is_admin:
+        prow = db.execute("SELECT COUNT(*) FROM payments WHERE status = 'pending'").fetchone()
+        pending_count = prow[0] if prow else 0
     return {
         'can_upload_image': can_upload,
         'is_premium_user': is_prem,
+        'is_platinum_user': is_plat,
+        'user_plan_tier': tier,
+        'user_plan_billing': billing,
+        'user_plan_expires_at': expires_at,
+        'renewal_days_left': renewal_days,
         'pending_payments_count': pending_count,
         'registration_mode': get_registration_mode(db),
     }
@@ -789,13 +852,21 @@ def admin_toggle_premium(user_id):
         db.execute(
             '''UPDATE users
                SET is_premium = 1, can_upload_image = 1,
+                   plan_tier = CASE WHEN plan_tier = 'platinum' THEN 'platinum' ELSE 'premium' END,
+                   plan_billing = CASE WHEN plan_billing IN ('annual', 'lifetime') THEN plan_billing ELSE 'lifetime' END,
                    premium_since = COALESCE(premium_since, CURRENT_TIMESTAMP)
                WHERE id = ?''',
             (user_id,)
         )
     else:
-        db.execute('UPDATE users SET is_premium = 0 WHERE id = ?', (user_id,))
+        db.execute(
+            '''UPDATE users
+               SET is_premium = 0, plan_tier = 'free', plan_billing = 'none', plan_expires_at = NULL
+               WHERE id = ?''',
+            (user_id,)
+        )
     db.commit()
+    custom_domain_cache.invalidate()
     update_sitemap()
 
     state = t('admin.state_enabled') if new_val else t('admin.state_disabled')
@@ -896,6 +967,13 @@ def admin_delete_user(user_id):
                 pass
     db.execute('DELETE FROM payments WHERE user_id = ?', (user_id,))
 
+    if user['custom_domain_cf_id'] and cf_is_configured(current_app.config):
+        cf_delete_custom_hostname(
+            user['custom_domain_cf_id'],
+            current_app.config.get('CF_ZONE_ID'),
+            current_app.config.get('CF_API_TOKEN'),
+        )
+    custom_domain_cache.invalidate(user['custom_domain'])
     db.execute('DELETE FROM users WHERE id = ?', (user_id,))
     db.commit()
 
@@ -1280,16 +1358,44 @@ def download_backup_history(filename=None):
     )
     return _apply_no_store_headers(resp)
 
+@dashboard_bp.route('/donasi/cek-diskon', methods=['POST'])
+@login_required
+def donasi_check_discount():
+    db = get_db()
+    payload = request.get_json(silent=True) or request.form
+    plan_key = str(payload.get('plan_key', '') or '').strip().lower()
+    method = str(payload.get('method', 'qris') or 'qris').strip().lower()
+    raw_code = str(payload.get('discount_code', '') or '').strip()
+
+    currency = 'USD' if method == 'paypal' else 'IDR'
+    plan = get_plan(plan_key)
+    if not plan:
+        return jsonify({'ok': False, 'error': t('payment.err_invalid_type')}), 400
+
+    discount_row, err_key = validate_discount_code(db, raw_code, plan_key, currency=currency)
+    user_row = _get_user_plan_row(db, current_user.id)
+    quote = calculate_upgrade_quote(user_row, plan_key, currency=currency, discount_row=discount_row)
+
+    return jsonify({
+        'ok': err_key is None,
+        'error': t(err_key) if err_key else None,
+        'quote': quote,
+    })
+
 @dashboard_bp.route('/donasi', methods=['GET', 'POST'])
 @login_required
 def donasi():
     db = get_db()
+    user_row = _get_user_plan_row(db, current_user.id)
     is_prem = user_is_premium(db, current_user)
     default_method = 'paypal' if get_lang() == 'en' else 'qris'
 
     if request.method == 'POST':
-        pay_type = request.form.get('type', 'donation').strip()
-        if pay_type not in ('donation', 'premium'):
+        pay_type = request.form.get('type', 'donation').strip().lower()
+        plan_key = request.form.get('plan_key', '').strip().lower()
+        raw_discount_code = request.form.get('discount_code', '').strip()
+
+        if pay_type not in ('donation', 'premium', 'plan'):
             flash(t('payment.err_invalid_type'), 'error')
             return redirect(url_for('dashboard.donasi'))
 
@@ -1303,7 +1409,48 @@ def donasi():
 
         error = None
         amount = 0
-        if pay_method == 'paypal':
+        plan_tier = None
+        plan_billing = None
+        discount_code_id = None
+        discount_amount = 0
+        prorata_credit = 0
+
+        if pay_type == 'plan' or (pay_type == 'premium' and plan_key):
+            plan = get_plan(plan_key)
+            if not plan:
+                error = t('payment.err_invalid_plan')
+            else:
+                pay_type = 'plan'
+                discount_row, disc_err = validate_discount_code(db, raw_discount_code, plan_key, currency=currency)
+                if disc_err:
+                    error = t(disc_err)
+                else:
+                    quote = calculate_upgrade_quote(user_row, plan_key, currency=currency, discount_row=discount_row)
+                    plan_tier = quote['tier']
+                    plan_billing = quote['billing']
+                    discount_code_id = discount_row['id'] if discount_row else None
+                    discount_amount = quote['discount_amount']
+                    prorata_credit = quote['prorata_credit']
+                    expected_min = quote['final_price']
+
+                    if pay_method == 'paypal':
+                        cleaned_usd = raw_amount_input.replace('$', '').replace(' ', '').replace(',', '.')
+                        try:
+                            val = round(float(cleaned_usd), 2) if cleaned_usd else 0.0
+                        except ValueError:
+                            val = 0.0
+                        if expected_min > 0 and val < expected_min:
+                            error = t('payment.err_min_plan', amount=f'${expected_min}')
+                        amount = int(val) if val.is_integer() else val
+                    else:
+                        raw_digits = re.sub(r'[^\d]', '', raw_amount_input)
+                        try:
+                            amount = int(raw_digits) if raw_digits else 0
+                        except ValueError:
+                            amount = 0
+                        if expected_min > 0 and amount < expected_min:
+                            error = t('payment.err_min_plan', amount=f'Rp {expected_min:,}'.replace(',', '.'))
+        elif pay_method == 'paypal':
             cleaned_usd = raw_amount_input.replace('$', '').replace(' ', '').replace(',', '.')
             try:
                 val = round(float(cleaned_usd), 2) if cleaned_usd else 0.0
@@ -1370,9 +1517,16 @@ def donasi():
                 img.save(save_path, 'WEBP', quality=80, method=4)
 
                 db.execute(
-                    '''INSERT INTO payments (user_id, type, method, currency, amount, sender_name, note, proof_file, status)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')''',
-                    (current_user.id, pay_type, pay_method, currency, amount, sender_name, note or None, filename)
+                    '''INSERT INTO payments
+                       (user_id, type, method, currency, amount,
+                        plan_tier, plan_billing, discount_code_id, discount_amount, prorata_credit,
+                        sender_name, note, proof_file, status)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')''',
+                    (
+                        current_user.id, pay_type, pay_method, currency, amount,
+                        plan_tier, plan_billing, discount_code_id, discount_amount, prorata_credit,
+                        sender_name, note or None, filename,
+                    )
                 )
                 db.commit()
                 flash(t('payment.msg_submitted'), 'sukses')
@@ -1384,20 +1538,36 @@ def donasi():
         flash(error, 'error')
 
     payments = db.execute(
-        '''SELECT * FROM payments
-           WHERE user_id = ?
-           ORDER BY created_at DESC
+        '''SELECT p.*, dc.code AS discount_code
+           FROM payments p
+           LEFT JOIN discount_codes dc ON p.discount_code_id = dc.id
+           WHERE p.user_id = ?
+           ORDER BY p.created_at DESC
            LIMIT 20''',
         (current_user.id,)
     ).fetchall()
 
+    plans_list = []
+    for pk in PLAN_ORDER:
+        p = PLAN_CATALOG[pk]
+        q_idr = calculate_upgrade_quote(user_row, pk, currency='IDR')
+        q_usd = calculate_upgrade_quote(user_row, pk, currency='USD')
+        plans_list.append({
+            **p,
+            'quote_idr': q_idr,
+            'quote_usd': q_usd,
+        })
+
     return render_template(
         'dashboard/donasi.html',
         payments=payments,
+        plans=plans_list,
         min_premium=MIN_PREMIUM_AMOUNT,
         min_premium_usd=MIN_PREMIUM_USD,
         default_method=default_method,
         is_premium=is_prem,
+        selected_plan_key=request.args.get('plan', 'platinum_annual' if is_prem else 'premium_annual').strip().lower(),
+        custom_domain_target=current_app.config.get('CUSTOM_DOMAIN_TARGET', 'fallback.qata.blog'),
     )
 
 @dashboard_bp.route('/bukti-pembayaran/<int:payment_id>')
@@ -1437,20 +1607,24 @@ def admin_payments():
     counts['all'] = sum(counts.values())
 
     sum_rows = db.execute(
-        '''SELECT type, COALESCE(currency, 'IDR') as currency, COALESCE(SUM(amount), 0) as total
+        '''SELECT CASE WHEN type = 'plan' THEN 'premium' ELSE type END as grp,
+                  COALESCE(currency, 'IDR') as currency,
+                  COALESCE(SUM(amount), 0) as total
            FROM payments
            WHERE status = 'verified'
-           GROUP BY type, COALESCE(currency, 'IDR')'''
+           GROUP BY grp, COALESCE(currency, 'IDR')'''
     ).fetchall()
     sums = {'donation_idr': 0, 'donation_usd': 0, 'premium_idr': 0, 'premium_usd': 0}
     for sr in sum_rows:
-        key = f"{sr['type']}_{(sr['currency'] or 'IDR').lower()}"
+        key = f"{sr['grp']}_{(sr['currency'] or 'IDR').lower()}"
         if key in sums:
             sums[key] = sr['total']
 
-    base_query = '''SELECT p.*, u.username, u.display_name, u.email, u.is_premium
+    base_query = '''SELECT p.*, u.username, u.display_name, u.email, u.is_premium,
+                           dc.code AS discount_code
                     FROM payments p
-                    JOIN users u ON p.user_id = u.id'''
+                    JOIN users u ON p.user_id = u.id
+                    LEFT JOIN discount_codes dc ON p.discount_code_id = dc.id'''
     if status_filter == 'all':
         rows = db.execute(base_query + ' ORDER BY p.created_at DESC').fetchall()
     else:
@@ -1489,7 +1663,8 @@ def admin_review_payment(payment_id):
 
     db = get_db()
     payment = db.execute(
-        '''SELECT p.*, u.username
+        '''SELECT p.*, u.username, u.plan_tier AS cur_tier, u.plan_billing AS cur_billing,
+                  u.plan_expires_at AS cur_expires_at
            FROM payments p
            JOIN users u ON p.user_id = u.id
            WHERE p.id = ?''',
@@ -1500,21 +1675,39 @@ def admin_review_payment(payment_id):
         return redirect(url_for('dashboard.admin_payments', status=current_filter))
 
     if decision == 'verified':
+        prev_status = payment['status']
         db.execute(
             '''UPDATE payments
                SET status = 'verified', admin_note = ?, verified_at = CURRENT_TIMESTAMP
                WHERE id = ?''',
             (admin_note or None, payment_id)
         )
-        if payment['type'] == 'premium':
+        if payment['type'] in ('premium', 'plan'):
+            target_tier = (payment['plan_tier'] or 'premium').strip().lower()
+            target_billing = (payment['plan_billing'] or 'lifetime').strip().lower()
+            new_expires = compute_new_expiry(
+                payment['cur_expires_at'],
+                payment['cur_tier'],
+                payment['cur_billing'],
+                target_tier,
+                target_billing,
+            )
             db.execute(
                 '''UPDATE users
                    SET is_premium = 1, can_upload_image = 1,
+                       plan_tier = ?, plan_billing = ?, plan_expires_at = ?,
+                       plan_reminder_stage = 0,
                        premium_since = COALESCE(premium_since, CURRENT_TIMESTAMP)
                    WHERE id = ?''',
-                (payment['user_id'],)
+                (target_tier, target_billing, new_expires, payment['user_id'])
             )
+            if payment['discount_code_id'] and prev_status != 'verified':
+                db.execute(
+                    'UPDATE discount_codes SET used_count = used_count + 1 WHERE id = ?',
+                    (payment['discount_code_id'],)
+                )
             db.commit()
+            custom_domain_cache.invalidate()
             update_sitemap()
             flash(t('admin_pay.msg_premium_ok', username=payment['username']), 'sukses')
             return redirect(url_for('dashboard.admin_payments', status=current_filter))
@@ -1532,6 +1725,398 @@ def admin_review_payment(payment_id):
         flash(t(msg_key, username=payment['username']), 'sukses')
 
     return redirect(url_for('dashboard.admin_payments', status=current_filter))
+
+
+# ─── Custom Domain (Pengguna Platinum) ─────────────────────────────────────────
+
+def _extract_cf_ssl_info(cf_data):
+    if not isinstance(cf_data, dict):
+        return {'status': 'unknown', 'ssl_status': 'unknown', 'txt_name': None, 'txt_value': None}
+    ssl = cf_data.get('ssl') or {}
+    txt_name = None
+    txt_value = None
+    val_records = ssl.get('validation_records') or []
+    if val_records and isinstance(val_records[0], dict):
+        txt_name = val_records[0].get('txt_name')
+        txt_value = val_records[0].get('txt_value')
+    if not txt_name:
+        ownership = cf_data.get('ownership_verification') or {}
+        if ownership.get('type') == 'txt':
+            txt_name = ownership.get('name')
+            txt_value = ownership.get('value')
+    return {
+        'status': cf_data.get('status') or 'pending',
+        'ssl_status': ssl.get('status') or 'pending_validation',
+        'txt_name': txt_name,
+        'txt_value': txt_value,
+    }
+
+
+@dashboard_bp.route('/domain', methods=['GET', 'POST'])
+@login_required
+def custom_domain():
+    db = get_db()
+    user_row = _get_user_plan_row(db, current_user.id)
+    entitled = user_has_custom_domain_entitlement(user_row)
+    target_cname = current_app.config.get('CUSTOM_DOMAIN_TARGET', 'fallback.qata.blog')
+    cf_ready = cf_is_configured(current_app.config)
+
+    if request.method == 'POST':
+        if not entitled:
+            flash(t('domain.err_platinum_required'), 'error')
+            return redirect(url_for('dashboard.custom_domain'))
+
+        raw_domain = request.form.get('custom_domain', '').strip()
+        base_domain = current_app.config.get('BASE_DOMAIN', 'qata.blog')
+        domain, err_code = validate_custom_domain(raw_domain, base_domain=base_domain)
+        if err_code:
+            flash(t(f'domain.err_{err_code}'), 'error')
+            return redirect(url_for('dashboard.custom_domain'))
+
+        existing = db.execute(
+            'SELECT id FROM users WHERE custom_domain = ? AND id != ?',
+            (domain, current_user.id)
+        ).fetchone()
+        if existing:
+            flash(t('domain.err_taken'), 'error')
+            return redirect(url_for('dashboard.custom_domain'))
+
+        old_cf_id = user_row['custom_domain_cf_id'] if user_row else None
+        old_domain = user_row['custom_domain'] if user_row else None
+        if old_domain and old_domain != domain and old_cf_id and cf_ready:
+            cf_delete_custom_hostname(
+                old_cf_id,
+                current_app.config.get('CF_ZONE_ID'),
+                current_app.config.get('CF_API_TOKEN'),
+            )
+
+        cf_id = None
+        token = None
+        if cf_ready:
+            cf_res = cf_create_custom_hostname(
+                domain,
+                current_app.config.get('CF_ZONE_ID'),
+                current_app.config.get('CF_API_TOKEN'),
+            )
+            if not cf_res['ok']:
+                flash(t('domain.err_cf_api', msg=cf_res['error'] or 'error'), 'error')
+                return redirect(url_for('dashboard.custom_domain'))
+            info = _extract_cf_ssl_info(cf_res['data'])
+            cf_id = (cf_res['data'] or {}).get('id')
+            if info['txt_name'] and info['txt_value']:
+                token = f"{info['txt_name']}|{info['txt_value']}"
+
+        db.execute(
+            '''UPDATE users
+               SET custom_domain = ?, custom_domain_verified = 0,
+                   custom_domain_token = ?, custom_domain_cf_id = ?,
+                   custom_domain_verified_at = NULL
+               WHERE id = ?''',
+            (domain, token, cf_id, current_user.id)
+        )
+        db.commit()
+        if old_domain:
+            custom_domain_cache.invalidate(old_domain)
+        custom_domain_cache.invalidate(domain)
+        flash(t('domain.msg_saved', domain=domain), 'sukses')
+        return redirect(url_for('dashboard.custom_domain'))
+
+    txt_name = None
+    txt_value = None
+    if user_row and user_row['custom_domain_token'] and '|' in user_row['custom_domain_token']:
+        txt_name, txt_value = user_row['custom_domain_token'].split('|', 1)
+
+    return render_template(
+        'dashboard/domain.html',
+        entitled=entitled,
+        domain_user=user_row,
+        target_cname=target_cname,
+        txt_name=txt_name,
+        txt_value=txt_value,
+        cf_ready=cf_ready,
+        check_result=None,
+        cf_status=None,
+    )
+
+
+@dashboard_bp.route('/domain/cek', methods=['POST'])
+@login_required
+def custom_domain_check():
+    db = get_db()
+    user_row = _get_user_plan_row(db, current_user.id)
+    entitled = user_has_custom_domain_entitlement(user_row)
+    if not entitled:
+        flash(t('domain.err_platinum_required'), 'error')
+        return redirect(url_for('dashboard.custom_domain'))
+
+    domain = (user_row['custom_domain'] or '').strip().lower() if user_row else ''
+    if not domain:
+        flash(t('domain.err_empty'), 'error')
+        return redirect(url_for('dashboard.custom_domain'))
+
+    target_cname = current_app.config.get('CUSTOM_DOMAIN_TARGET', 'fallback.qata.blog')
+    txt_name = None
+    txt_value = None
+    if user_row['custom_domain_token'] and '|' in user_row['custom_domain_token']:
+        txt_name, txt_value = user_row['custom_domain_token'].split('|', 1)
+
+    check_result = check_dns_propagation(
+        domain, target=target_cname, txt_name=txt_name, txt_value=txt_value
+    )
+    cf_ready = cf_is_configured(current_app.config)
+    cf_status = None
+    verified_now = False
+
+    if cf_ready and user_row['custom_domain_cf_id']:
+        cf_res = cf_get_custom_hostname(
+            user_row['custom_domain_cf_id'],
+            current_app.config.get('CF_ZONE_ID'),
+            current_app.config.get('CF_API_TOKEN'),
+        )
+        if cf_res['ok']:
+            info = _extract_cf_ssl_info(cf_res['data'])
+            cf_status = info
+            if info['txt_name'] and info['txt_value'] and not user_row['custom_domain_token']:
+                txt_name, txt_value = info['txt_name'], info['txt_value']
+                db.execute(
+                    'UPDATE users SET custom_domain_token = ? WHERE id = ?',
+                    (f'{txt_name}|{txt_value}', current_user.id),
+                )
+                db.commit()
+            if info['status'] == 'active' and info['ssl_status'] == 'active':
+                verified_now = True
+    elif check_result['dns_ok'] and check_result['txt_ok']:
+        verified_now = True
+
+    if verified_now and not user_row['custom_domain_verified']:
+        db.execute(
+            '''UPDATE users
+               SET custom_domain_verified = 1, custom_domain_verified_at = CURRENT_TIMESTAMP
+               WHERE id = ?''',
+            (current_user.id,),
+        )
+        db.commit()
+        custom_domain_cache.invalidate(domain)
+        update_sitemap()
+        user_row = _get_user_plan_row(db, current_user.id)
+        flash(t('domain.msg_verified', domain=domain), 'sukses')
+    elif verified_now:
+        flash(t('domain.msg_already_active', domain=domain), 'sukses')
+    else:
+        flash(t('domain.msg_still_pending'), 'error')
+
+    return render_template(
+        'dashboard/domain.html',
+        entitled=entitled,
+        domain_user=user_row,
+        target_cname=target_cname,
+        txt_name=txt_name,
+        txt_value=txt_value,
+        cf_ready=cf_ready,
+        check_result=check_result,
+        cf_status=cf_status,
+    )
+
+
+@dashboard_bp.route('/domain/hapus', methods=['POST'])
+@login_required
+def custom_domain_delete():
+    db = get_db()
+    user_row = _get_user_plan_row(db, current_user.id)
+    if not user_row or not user_row['custom_domain']:
+        return redirect(url_for('dashboard.custom_domain'))
+
+    old_domain = user_row['custom_domain']
+    old_cf_id = user_row['custom_domain_cf_id']
+    if old_cf_id and cf_is_configured(current_app.config):
+        cf_delete_custom_hostname(
+            old_cf_id,
+            current_app.config.get('CF_ZONE_ID'),
+            current_app.config.get('CF_API_TOKEN'),
+        )
+
+    db.execute(
+        '''UPDATE users
+           SET custom_domain = NULL, custom_domain_verified = 0,
+               custom_domain_token = NULL, custom_domain_cf_id = NULL,
+               custom_domain_verified_at = NULL
+           WHERE id = ?''',
+        (current_user.id,),
+    )
+    db.commit()
+    custom_domain_cache.invalidate(old_domain)
+    update_sitemap()
+    flash(t('domain.msg_deleted', domain=old_domain), 'sukses')
+    return redirect(url_for('dashboard.custom_domain'))
+
+
+# ─── Admin: Manajemen Custom Domain & Kode Diskon ──────────────────────────────
+
+@dashboard_bp.route('/admin/domain')
+@login_required
+def admin_domains():
+    if not current_user.is_admin:
+        abort(403)
+    db = get_db()
+    rows = db.execute(
+        '''SELECT id, username, display_name, email, plan_tier, plan_billing, plan_expires_at,
+                  custom_domain, custom_domain_verified, custom_domain_cf_id, custom_domain_verified_at
+           FROM users
+           WHERE custom_domain IS NOT NULL AND custom_domain != ''
+           ORDER BY custom_domain_verified DESC, username ASC'''
+    ).fetchall()
+    return render_template('dashboard/admin_domain.html', domains=rows)
+
+
+@dashboard_bp.route('/admin/domain/<int:user_id>/verifikasi', methods=['POST'])
+@login_required
+def admin_domain_verify(user_id):
+    if not current_user.is_admin:
+        abort(403)
+    db = get_db()
+    row = db.execute('SELECT id, username, custom_domain FROM users WHERE id = ?', (user_id,)).fetchone()
+    if not row or not row['custom_domain']:
+        flash(t('admin.err_user_not_found'), 'error')
+        return redirect(url_for('dashboard.admin_domains'))
+
+    db.execute(
+        '''UPDATE users
+           SET custom_domain_verified = 1, custom_domain_verified_at = CURRENT_TIMESTAMP
+           WHERE id = ?''',
+        (user_id,),
+    )
+    db.commit()
+    custom_domain_cache.invalidate(row['custom_domain'])
+    update_sitemap()
+    flash(t('admin_dom.msg_verified', domain=row['custom_domain']), 'sukses')
+    return redirect(url_for('dashboard.admin_domains'))
+
+
+@dashboard_bp.route('/admin/domain/<int:user_id>/hapus', methods=['POST'])
+@login_required
+def admin_domain_delete(user_id):
+    if not current_user.is_admin:
+        abort(403)
+    db = get_db()
+    row = db.execute(
+        'SELECT id, username, custom_domain, custom_domain_cf_id FROM users WHERE id = ?',
+        (user_id,),
+    ).fetchone()
+    if not row or not row['custom_domain']:
+        flash(t('admin.err_user_not_found'), 'error')
+        return redirect(url_for('dashboard.admin_domains'))
+
+    old_domain = row['custom_domain']
+    if row['custom_domain_cf_id'] and cf_is_configured(current_app.config):
+        cf_delete_custom_hostname(
+            row['custom_domain_cf_id'],
+            current_app.config.get('CF_ZONE_ID'),
+            current_app.config.get('CF_API_TOKEN'),
+        )
+    db.execute(
+        '''UPDATE users
+           SET custom_domain = NULL, custom_domain_verified = 0,
+               custom_domain_token = NULL, custom_domain_cf_id = NULL,
+               custom_domain_verified_at = NULL
+           WHERE id = ?''',
+        (user_id,),
+    )
+    db.commit()
+    custom_domain_cache.invalidate(old_domain)
+    update_sitemap()
+    flash(t('admin_dom.msg_deleted', domain=old_domain, username=row['username']), 'sukses')
+    return redirect(url_for('dashboard.admin_domains'))
+
+
+@dashboard_bp.route('/admin/diskon', methods=['GET', 'POST'])
+@login_required
+def admin_discounts():
+    if not current_user.is_admin:
+        abort(403)
+    db = get_db()
+
+    if request.method == 'POST':
+        code = normalize_discount_code(request.form.get('code', ''))
+        discount_type = request.form.get('discount_type', 'percent').strip().lower()
+        raw_value = request.form.get('discount_value', '').strip().replace(',', '.')
+        applicable_list = [p.strip() for p in request.form.getlist('applicable_plans') if p.strip() in PLAN_CATALOG]
+        applicable_plans = ','.join(applicable_list) if applicable_list else None
+        raw_max_uses = request.form.get('max_uses', '').strip()
+        expires_at = request.form.get('expires_at', '').strip() or None
+
+        error = None
+        if not code or not re.match(r'^[A-Z0-9_-]{3,32}$', code):
+            error = t('admin_disc.err_code')
+        elif discount_type not in ('percent', 'fixed_idr', 'fixed_usd'):
+            error = t('admin_disc.err_type')
+
+        discount_value = 0
+        if error is None:
+            try:
+                discount_value = float(raw_value)
+            except ValueError:
+                discount_value = 0
+            if discount_value <= 0:
+                error = t('admin_disc.err_value')
+            elif discount_type == 'percent' and discount_value > 100:
+                error = t('admin_disc.err_percent_max')
+
+        max_uses = None
+        if error is None and raw_max_uses:
+            try:
+                max_uses = int(raw_max_uses)
+                if max_uses < 1:
+                    error = t('admin_disc.err_max_uses')
+            except ValueError:
+                error = t('admin_disc.err_max_uses')
+
+        if error is None:
+            try:
+                db.execute(
+                    '''INSERT INTO discount_codes
+                       (code, discount_type, discount_value, applicable_plans, max_uses, expires_at, is_active)
+                       VALUES (?, ?, ?, ?, ?, ?, 1)''',
+                    (code, discount_type, discount_value, applicable_plans, max_uses, expires_at),
+                )
+                db.commit()
+                flash(t('admin_disc.msg_created', code=code), 'sukses')
+                return redirect(url_for('dashboard.admin_discounts'))
+            except sqlite3.IntegrityError:
+                error = t('admin_disc.err_duplicate')
+
+        flash(error, 'error')
+
+    codes = db.execute('SELECT * FROM discount_codes ORDER BY created_at DESC').fetchall()
+    return render_template('dashboard/admin_diskon.html', codes=codes, plan_order=PLAN_ORDER)
+
+
+@dashboard_bp.route('/admin/diskon/<int:code_id>/toggle', methods=['POST'])
+@login_required
+def admin_discount_toggle(code_id):
+    if not current_user.is_admin:
+        abort(403)
+    db = get_db()
+    row = db.execute('SELECT id, code, is_active FROM discount_codes WHERE id = ?', (code_id,)).fetchone()
+    if row:
+        new_val = 0 if row['is_active'] else 1
+        db.execute('UPDATE discount_codes SET is_active = ? WHERE id = ?', (new_val, code_id))
+        db.commit()
+        flash(t('admin_disc.msg_toggled', code=row['code']), 'sukses')
+    return redirect(url_for('dashboard.admin_discounts'))
+
+
+@dashboard_bp.route('/admin/diskon/<int:code_id>/hapus', methods=['POST'])
+@login_required
+def admin_discount_delete(code_id):
+    if not current_user.is_admin:
+        abort(403)
+    db = get_db()
+    row = db.execute('SELECT id, code FROM discount_codes WHERE id = ?', (code_id,)).fetchone()
+    if row:
+        db.execute('DELETE FROM discount_codes WHERE id = ?', (code_id,))
+        db.commit()
+        flash(t('admin_disc.msg_deleted', code=row['code']), 'sukses')
+    return redirect(url_for('dashboard.admin_discounts'))
 
 
 THEMES_PER_PAGE = 4

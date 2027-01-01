@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t('admin_disc.title') }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>{{ t('admin_disc.heading') }}</h1>
+    </div>
+    <a href="{{ url_for('dashboard.admin_index') }}" class="btn btn-secondary">{{ t('admin_pay.back_admin') }}</a>
+</div>
+
+<div class="domain-status-card">
+    <h2>{{ t('admin_disc.create_title') }}</h2>
+    <form method="POST" action="{{ url_for('dashboard.admin_discounts') }}">
+        <div class="payment-grid">
+            <div class="form-group">
+                <label for="discCode">{{ t('admin_disc.code_label') }}</label>
+                <input type="text" id="discCode" name="code" placeholder="EARLYPLATINUM" required maxlength="32">
+            </div>
+            <div class="form-group">
+                <label for="discType">{{ t('admin_disc.type_label') }}</label>
+                <select id="discType" name="discount_type">
+                    <option value="percent">Persen (%)</option>
+                    <option value="fixed_idr">Nominal Rupiah (IDR)</option>
+                    <option value="fixed_usd">Nominal Dolar (USD)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="discVal">{{ t('admin_disc.value_label') }}</label>
+                <input type="number" id="discVal" name="discount_value" step="any" min="0.01" required placeholder="20">
+            </div>
+            <div class="form-group">
+                <label for="discMax">{{ t('admin_disc.max_uses_label') }}</label>
+                <input type="number" id="discMax" name="max_uses" min="1" placeholder="10">
+            </div>
+            <div class="form-group">
+                <label for="discExp">{{ t('admin_disc.expires_label') }}</label>
+                <input type="date" id="discExp" name="expires_at">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>{{ t('admin_disc.plans_label') }}</label>
+            <div class="domain-actions">
+                {% for pk in plan_order %}
+                <label><input type="checkbox" name="applicable_plans" value="{{ pk }}"> {{ t('plan.' ~ pk) }}</label>
+                {% endfor %}
+            </div>
+        </div>
+        <button type="submit" class="btn">{{ t('admin_disc.btn_create') }}</button>
+    </form>
+</div>
+
+{% if codes %}
+<div class="table-responsive">
+    <table class="post-table">
+        <thead>
+            <tr>
+                <th>Kode</th>
+                <th>Potongan</th>
+                <th>Paket</th>
+                <th>Terpakai</th>
+                <th>Berakhir</th>
+                <th>Status</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for c in codes %}
+            <tr>
+                <td><code>{{ c['code'] }}</code></td>
+                <td>
+                    {% if c['discount_type'] == 'percent' %}{{ c['discount_value'] }}%
+                    {% elif c['discount_type'] == 'fixed_idr' %}{{ format_money(c['discount_value'], 'IDR') }}
+                    {% else %}{{ format_money(c['discount_value'], 'USD') }}{% endif %}
+                </td>
+                <td>{{ c['applicable_plans'] or 'Semua' }}</td>
+                <td>{{ c['used_count'] }}{% if c['max_uses'] is not none %} / {{ c['max_uses'] }}{% endif %}</td>
+                <td>{{ c['expires_at'] or '-' }}</td>
+                <td>
+                    <span class="badge {{ 'badge-published' if c['is_active'] else 'badge-draft' }}">
+                        {{ 'Aktif' if c['is_active'] else 'Nonaktif' }}
+                    </span>
+                </td>
+                <td>
+                    <div class="post-actions">
+                        <form method="POST" action="{{ url_for('dashboard.admin_discount_toggle', code_id=c['id']) }}">
+                            <button type="submit" class="btn-link">{{ 'Nonaktifkan' if c['is_active'] else 'Aktifkan' }}</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('dashboard.admin_discount_delete', code_id=c['id']) }}">
+                            <button type="submit" class="btn-link btn-hapus">Hapus</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="empty-state">{{ t('admin_disc.empty') }}</p>
+{% endif %}
+{% endblock %}

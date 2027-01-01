@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t('admin_dom.title') }}{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1>{{ t('admin_dom.heading') }}</h1>
+    </div>
+    <a href="{{ url_for('dashboard.admin_index') }}" class="btn btn-secondary">{{ t('admin_pay.back_admin') }}</a>
+</div>
+
+{% if domains %}
+<div class="table-responsive">
+    <table class="post-table">
+        <thead>
+            <tr>
+                <th>Domain</th>
+                <th>Akun</th>
+                <th>Paket</th>
+                <th>Status</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for d in domains %}
+            <tr>
+                <td><code>{{ d['custom_domain'] }}</code></td>
+                <td>@{{ d['username'] }}<br><small>{{ d['email'] }}</small></td>
+                <td>{{ d['plan_tier'] }} / {{ d['plan_billing'] }}{% if d['plan_expires_at'] %}<br><small>{{ d['plan_expires_at'] }}</small>{% endif %}</td>
+                <td>
+                    {% if d['custom_domain_verified'] %}
+                        <span class="badge badge-published">{{ t('domain.status_active') }}</span>
+                    {% else %}
+                        <span class="badge badge-draft">{{ t('domain.status_pending') }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="post-actions">
+                        {% if not d['custom_domain_verified'] %}
+                        <form method="POST" action="{{ url_for('dashboard.admin_domain_verify', user_id=d['id']) }}">
+                            <button type="submit" class="btn-link">{{ t('admin_dom.btn_verify') }}</button>
+                        </form>
+                        {% endif %}
+                        <form method="POST" action="{{ url_for('dashboard.admin_domain_delete', user_id=d['id']) }}"
+                              data-confirm="{{ t('domain.confirm_delete') }}">
+                            <button type="submit" class="btn-link btn-hapus">{{ t('admin_dom.btn_delete') }}</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="empty-state">{{ t('admin_dom.empty') }}</p>
+{% endif %}
+{% endblock %}

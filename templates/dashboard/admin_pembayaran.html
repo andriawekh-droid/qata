@@ -69,7 +69,10 @@
                 <div class="payment-history-meta">
                     <strong class="payment-amount">{{ format_money(p['amount'], p_currency) }}</strong>
                     <span class="badge payment-type-badge">
-                        {{ t('payment.type_premium') if p['type'] == 'premium' else t('payment.type_donation') }}
+                        {% if p['type'] == 'plan' and p['plan_tier'] and p['plan_billing'] %}
+                            {{ t('plan.' ~ p['plan_tier'] ~ '_' ~ p['plan_billing']) }}
+                        {% elif p['type'] == 'premium' %}{{ t('payment.type_premium') }}
+                        {% else %}{{ t('payment.type_donation') }}{% endif %}
                     </span>
                     <span class="badge payment-type-badge">
                         {{ 'PayPal' if p_method == 'paypal' else 'QRIS' }}
@@ -89,7 +92,18 @@
                 (<a href="{{ blog_url(p['username'], '', is_premium=p['is_premium']) }}" target="_blank">@{{ p['username'] }}</a>, {{ p['email'] }})
             </div>
 
-            {% if p['type'] == 'premium' and p['status'] == 'pending' %}
+            {% if p['discount_code'] or (p['prorata_credit'] and p['prorata_credit'] > 0) %}
+            <div class="admin-payment-owner">
+                {% if p['discount_code'] %}
+                <span>Kode: <code>{{ p['discount_code'] }}</code> (-{{ format_money(p['discount_amount'], p_currency) }})</span>
+                {% endif %}
+                {% if p['prorata_credit'] and p['prorata_credit'] > 0 %}
+                <span>&middot; Pro-rata: -{{ format_money(p['prorata_credit'], p_currency) }}</span>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if p['type'] in ('premium', 'plan') and p['status'] == 'pending' %}
             <div class="admin-premium-hint">
                 {{ t('admin_pay.premium_hint', subdomain=(p['username'] ~ '.' ~ base_domain)) }}
             </div>

@@ -14,6 +14,20 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
+## 2027-01-01
+
+### Ditambahkan
+- **Fase 3 Custom Domain — cron pengingat, auto-expire, & pembersihan Cloudflare (`scripts/check_renewals.py`, `mailer.py`, `database.py`)**: Menambahkan kolom pelacak `plan_reminder_stage` pada `users` (di-reset saat perpanjangan diverifikasi admin), fungsi email pengingat `send_renewal_reminder_email()` (ID & EN), serta skrip cron harian `scripts/check_renewals.py` (dukungan `--dry-run`, `--date`, `--db`) untuk pengingat idempoten **H-30 / H-7 / H-1**, auto-expire ke paket Gratis saat jatuh tempo (mempertahankan `custom_domain_cf_id` sementara), dan penghapusan custom hostname Cloudflare pada **H+30**. Seluruh rangkaian 39 unit test di `tests/` lulus.
+- **Fase 2 Custom Domain — katalog 4 paket, kode diskon, UI domain, & panel Admin (`plans.py`, `templates/dashboard/domain.html`, `templates/dashboard/admin_domain.html`, `templates/dashboard/admin_diskon.html`)**: Menambahkan katalog 4 paket (**Premium Tahunan** Rp 50rb/\$5, **Premium Sekali Bayar** Rp 250rb/\$25, **Platinum Tahunan** Rp 100rb/\$10, **Platinum Sekali Bayar** Rp 500rb/\$50) lengkap dengan perhitungan kredit pro-rata upgrade Tahunan → Tahunan (+365 hari) dan tanpa potongan pro-rata menuju Sekali Bayar, endpoint `POST /dashboard/donasi/cek-diskon`, halaman pengaturan `/dashboard/domain` dengan panduan setup DNS per registrar & tombol **Cek Propagasi DNS & SSL**, serta panel Admin `/dashboard/admin/domain` dan `/dashboard/admin/diskon`.
+- **Fase 1 Custom Domain & skema paket (`custom_domains.py`, `tests/test_custom_domain.py`)**: Menambahkan modul helper validasi & normalisasi hostname custom domain, pengecekan kelayakan paket (`plan_tier`/`plan_expires_at`), *in-memory cache* TTL 60 detik untuk middleware, klien API Cloudflare for SaaS (tambah/cek/hapus hostname), serta pengecekan propagasi DNS via Cloudflare DoH (`CNAME`/`A`/`TXT`), lengkap dengan suite unit test dasar (`tests/test_custom_domain.py`).
+- **Migrasi skema database paket, diskon, & custom domain (`database.py`)**: Menambahkan kolom `plan_tier`, `plan_billing`, `plan_expires_at`, `custom_domain*` beserta indeks unik parsial `idx_users_custom_domain` pada tabel `users`, tabel baru `discount_codes`, kolom `plan_tier`/`plan_billing`/`discount_code_id`/`discount_amount`/`prorata_credit` pada `payments`, serta migrasi idempoten pengguna Premium lama & Admin menjadi `premium` / `lifetime`.
+
+### Diubah
+- **Routing host custom domain, SEO, & keamanan (`app.py`, `auth.py`, `public.py`, `database.py`, `templates/public/index.html`, `templates/public/explore.html`)**: Memperluas `SubdomainRouterMiddleware` agar mendukung lookup custom domain (aktif hanya bila `QATA_CUSTOM_DOMAIN_ENABLED=1`, mengembalikan `404` untuk host tak dikenal, meneruskan `/static/`, `/like/`, `/lang/`, dan mengarahkan rute platform/akun ke domain utama), mengatur HSTS tanpa `includeSubDomains` pada custom domain, memperbarui `blog_url()`, `main_url()`, `_check_subdomain_redirect()`, RSS, dan `update_sitemap()` agar memakai custom domain aktif, serta menambahkan `fallback` ke `USERNAME_RESERVED`.
+- **Pembaruan checklist infrastruktur di `doc/rencana-custom-domain.md`**: Menandai selesai 3 item prasyarat infrastruktur Custom Domain (aktivasi **Cloudflare for SaaS** & Fallback Origin `fallback.qata.blog`, pembuatan **Cloudflare API Token** + konfigurasi variabel `.env`, serta penyesuaian **Nginx** `default_server` di VPS untuk meneruskan host dinamis) dan 4 item implementasi Fase 1.
+
+---
+
 ## 2026-12-31
 
 ### Ditambahkan

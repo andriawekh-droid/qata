@@ -45,6 +45,15 @@ def init_db():
             can_upload_image INTEGER NOT NULL DEFAULT 0,
             is_premium INTEGER NOT NULL DEFAULT 0,
             premium_since TIMESTAMP,
+            plan_tier TEXT NOT NULL DEFAULT 'free',
+            plan_billing TEXT NOT NULL DEFAULT 'none',
+            plan_expires_at TEXT,
+            plan_reminder_stage INTEGER NOT NULL DEFAULT 0,
+            custom_domain TEXT,
+            custom_domain_verified INTEGER NOT NULL DEFAULT 0,
+            custom_domain_token TEXT,
+            custom_domain_cf_id TEXT,
+            custom_domain_verified_at TEXT,
             theme_preference TEXT NOT NULL DEFAULT 'light',
             custom_css TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -144,6 +153,11 @@ def init_db():
             method TEXT NOT NULL DEFAULT 'qris',
             currency TEXT NOT NULL DEFAULT 'IDR',
             amount NUMERIC NOT NULL,
+            plan_tier TEXT,
+            plan_billing TEXT,
+            discount_code_id INTEGER,
+            discount_amount NUMERIC NOT NULL DEFAULT 0,
+            prorata_credit NUMERIC NOT NULL DEFAULT 0,
             sender_name TEXT NOT NULL,
             note TEXT,
             proof_file TEXT NOT NULL,
@@ -152,6 +166,19 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             verified_at TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS discount_codes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            code TEXT UNIQUE NOT NULL,
+            discount_type TEXT NOT NULL,
+            discount_value NUMERIC NOT NULL,
+            applicable_plans TEXT,
+            max_uses INTEGER,
+            used_count INTEGER NOT NULL DEFAULT 0,
+            expires_at TEXT,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
 
         CREATE INDEX IF NOT EXISTS idx_payments_user
@@ -333,6 +360,46 @@ def init_db():
     if 'custom_css' not in user_cols:
         db.execute("ALTER TABLE users ADD COLUMN custom_css TEXT")
         db.commit()
+    if 'plan_tier' not in user_cols:
+        db.execute("ALTER TABLE users ADD COLUMN plan_tier TEXT NOT NULL DEFAULT 'free'")
+        db.commit()
+    if 'plan_billing' not in user_cols:
+        db.execute("ALTER TABLE users ADD COLUMN plan_billing TEXT NOT NULL DEFAULT 'none'")
+        db.commit()
+    if 'plan_expires_at' not in user_cols:
+        db.execute("ALTER TABLE users ADD COLUMN plan_expires_at TEXT")
+        db.commit()
+    if 'plan_reminder_stage' not in user_cols:
+        db.execute("ALTER TABLE users ADD COLUMN plan_reminder_stage INTEGER NOT NULL DEFAULT 0")
+        db.commit()
+    if 'custom_domain' not in user_cols:
+        db.execute("ALTER TABLE users ADD COLUMN custom_domain TEXT")
+        db.commit()
+    if 'custom_domain_verified' not in user_cols:
+        db.execute("ALTER TABLE users ADD COLUMN custom_domain_verified INTEGER NOT NULL DEFAULT 0")
+        db.commit()
+    if 'custom_domain_token' not in user_cols:
+        db.execute("ALTER TABLE users ADD COLUMN custom_domain_token TEXT")
+        db.commit()
+    if 'custom_domain_cf_id' not in user_cols:
+        db.execute("ALTER TABLE users ADD COLUMN custom_domain_cf_id TEXT")
+        db.commit()
+    if 'custom_domain_verified_at' not in user_cols:
+        db.execute("ALTER TABLE users ADD COLUMN custom_domain_verified_at TEXT")
+        db.commit()
+
+    db.execute(
+        '''CREATE UNIQUE INDEX IF NOT EXISTS idx_users_custom_domain
+           ON users(custom_domain) WHERE custom_domain IS NOT NULL'''
+    )
+    # Migrasi idempoten pengguna Premium lama & Admin ke skema Premium Sekali Bayar (Lifetime)
+    db.execute(
+        '''UPDATE users
+           SET plan_tier = 'premium', plan_billing = 'lifetime', plan_expires_at = NULL
+           WHERE (is_premium = 1 OR is_admin = 1)
+             AND (plan_tier IS NULL OR plan_tier = 'free')'''
+    )
+    db.commit()
 
     # Migrasi kolom tambahan pada payments jika belum ada
     payment_cols = [c['name'] for c in db.execute("PRAGMA table_info(payments)").fetchall()]
@@ -341,6 +408,21 @@ def init_db():
         db.commit()
     if 'currency' not in payment_cols:
         db.execute("ALTER TABLE payments ADD COLUMN currency TEXT NOT NULL DEFAULT 'IDR'")
+        db.commit()
+    if 'plan_tier' not in payment_cols:
+        db.execute("ALTER TABLE payments ADD COLUMN plan_tier TEXT")
+        db.commit()
+    if 'plan_billing' not in payment_cols:
+        db.execute("ALTER TABLE payments ADD COLUMN plan_billing TEXT")
+        db.commit()
+    if 'discount_code_id' not in payment_cols:
+        db.execute("ALTER TABLE payments ADD COLUMN discount_code_id INTEGER")
+        db.commit()
+    if 'discount_amount' not in payment_cols:
+        db.execute("ALTER TABLE payments ADD COLUMN discount_amount NUMERIC NOT NULL DEFAULT 0")
+        db.commit()
+    if 'prorata_credit' not in payment_cols:
+        db.execute("ALTER TABLE payments ADD COLUMN prorata_credit NUMERIC NOT NULL DEFAULT 0")
         db.commit()
 
     # Migrasi kolom published_at pada posts jika belum ada
@@ -506,6 +588,7 @@ def search_posts_fts(db, raw_query, user_id=None, published_only=True, exclude_d
 
         rows = db.execute(
             f'''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
+                       u.plan_tier, u.plan_expires_at, u.custom_domain, u.custom_domain_verified,
                        (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
                        (SELECT COUNT(*) FROM page_views pv WHERE pv.post_id = p.id) AS view_count,
                        snippet(posts_fts, 1, '[[H]]', '[[/H]]', '...', 24) AS match_snippet
@@ -523,6 +606,7 @@ def search_posts_fts(db, raw_query, user_id=None, published_only=True, exclude_d
 
 def update_sitemap(app=None):
     from flask import current_app
+    from custom_domains import user_active_custom_domain
     import os
     try:
         app_obj = app or current_app._get_current_object()
@@ -530,14 +614,21 @@ def update_sitemap(app=None):
         return
 
     db = get_db()
-    base_domain = os.environ.get('QATA_BASE_DOMAIN', 'qata.blog').strip().lower()
-    subdomain_enabled = os.environ.get('QATA_SUBDOMAIN_ENABLED', '0').strip().lower() in ('1', 'true', 'yes', 'on')
+    base_domain = (app_obj.config.get('BASE_DOMAIN') or os.environ.get('QATA_BASE_DOMAIN', 'qata.blog')).strip().lower()
+    subdomain_enabled = bool(app_obj.config.get('SUBDOMAIN_ENABLED', os.environ.get('QATA_SUBDOMAIN_ENABLED', '0').strip().lower() in ('1', 'true', 'yes', 'on')))
+    custom_domain_enabled = bool(app_obj.config.get('CUSTOM_DOMAIN_ENABLED', False))
     base_url = f'https://{base_domain}'
 
-    def user_base(uname, is_prem):
+    def user_base(row):
+        uname = row['username']
+        is_prem = bool(row['is_premium'] or row['is_admin'])
+        if custom_domain_enabled:
+            cd = user_active_custom_domain(row)
+            if cd:
+                return f'https://{cd}', True
         if subdomain_enabled and is_prem:
-            return f'https://{uname}.{base_domain}'
-        return f'{base_url}/{uname}'
+            return f'https://{uname}.{base_domain}', True
+        return f'{base_url}/{uname}', False
 
     xml_lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -549,28 +640,30 @@ def update_sitemap(app=None):
     xml_lines.append(f'  <url><loc>{base_url}/jelajahi</loc><changefreq>hourly</changefreq><priority>0.9</priority></url>')
 
     # Blog & arsip pengguna aktif
-    users = db.execute('SELECT username, is_premium, is_admin FROM users WHERE is_active = 1').fetchall()
+    users = db.execute(
+        '''SELECT username, is_premium, is_admin, plan_tier, plan_expires_at,
+                  custom_domain, custom_domain_verified
+           FROM users WHERE is_active = 1'''
+    ).fetchall()
     for u in users:
-        uname = u['username']
-        is_prem = bool(u['is_premium'] or u['is_admin'])
-        ub = user_base(uname, is_prem)
-        blog_root = f'{ub}/' if (subdomain_enabled and is_prem) else ub
+        ub, is_host_root = user_base(u)
+        blog_root = f'{ub}/' if is_host_root else ub
         xml_lines.append(f'  <url><loc>{blog_root}</loc><changefreq>daily</changefreq><priority>0.8</priority></url>')
         xml_lines.append(f'  <url><loc>{ub}/tulisan</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>')
         xml_lines.append(f'  <url><loc>{ub}/tentang</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>')
 
     # Tulisan yang terbit
     posts = db.execute('''
-        SELECT p.slug, p.updated_at, p.published_at, p.created_at, u.username, u.is_premium, u.is_admin
+        SELECT p.slug, p.updated_at, p.published_at, p.created_at,
+               u.username, u.is_premium, u.is_admin, u.plan_tier, u.plan_expires_at,
+               u.custom_domain, u.custom_domain_verified
         FROM posts p
         JOIN users u ON p.user_id = u.id
         WHERE p.status = 'published' AND u.is_active = 1
         ORDER BY COALESCE(p.published_at, p.created_at) DESC
     ''').fetchall()
     for p in posts:
-        uname = p['username']
-        is_prem = bool(p['is_premium'] or p['is_admin'])
-        ub = user_base(uname, is_prem)
+        ub, _ = user_base(p)
         slug = p['slug']
         tgl = str(p['updated_at'] or p['published_at'] or p['created_at'] or '')[:10]
         lastmod = f'<lastmod>{tgl}</lastmod>' if tgl else ''
@@ -578,15 +671,15 @@ def update_sitemap(app=None):
 
     # Halaman custom
     pages = db.execute('''
-        SELECT pg.slug, pg.updated_at, u.username, u.is_premium, u.is_admin
+        SELECT pg.slug, pg.updated_at,
+               u.username, u.is_premium, u.is_admin, u.plan_tier, u.plan_expires_at,
+               u.custom_domain, u.custom_domain_verified
         FROM pages pg
         JOIN users u ON pg.user_id = u.id
         WHERE pg.type = 'custom' AND u.is_active = 1
     ''').fetchall()
     for pg in pages:
-        uname = pg['username']
-        is_prem = bool(pg['is_premium'] or pg['is_admin'])
-        ub = user_base(uname, is_prem)
+        ub, _ = user_base(pg)
         slug = pg['slug']
         tgl = str(pg['updated_at'] or '')[:10]
         lastmod = f'<lastmod>{tgl}</lastmod>' if tgl else ''

@@ -68,15 +68,35 @@ def get_site_setting(db, key, default=''):
     return row['value'] if row else default
 
 def _check_subdomain_redirect(user, subpath=''):
-    """Arahkan URL antara subdomain & path utama sesuai status Premium & konfigurasi."""
+    """Arahkan URL antara custom domain, subdomain, & path utama sesuai status paket."""
+    from custom_domains import user_active_custom_domain
+
     keys = user.keys()
     is_prem = bool((user['is_premium'] if 'is_premium' in keys else 0) or (user['is_admin'] if 'is_admin' in keys else 0))
     base_domain = current_app.config.get('BASE_DOMAIN', 'qata.blog')
     subdomain_enabled = current_app.config.get('SUBDOMAIN_ENABLED', False)
+    custom_domain_enabled = current_app.config.get('CUSTOM_DOMAIN_ENABLED', False)
     sub_user = getattr(g, 'subdomain_user', None)
+    cd_host = getattr(g, 'custom_domain_host', None)
 
     if subpath and not subpath.startswith('/'):
         subpath = '/' + subpath
+
+    active_cd = user_active_custom_domain(user) if custom_domain_enabled else None
+
+    if cd_host:
+        if not active_cd:
+            if subdomain_enabled and is_prem:
+                return redirect(f"https://{user['username']}.{base_domain}{subpath or '/'}", code=302)
+            return redirect(f"https://{base_domain}/{user['username']}{subpath}", code=302)
+        if cd_host != active_cd:
+            return redirect(f"https://{active_cd}{subpath or '/'}", code=301)
+        return None
+
+    if active_cd:
+        req_host = (request.host or '').split(':')[0].lower()
+        if sub_user or req_host == base_domain:
+            return redirect(f"https://{active_cd}{subpath or '/'}", code=301)
 
     if sub_user:
         if not is_prem:
@@ -96,6 +116,7 @@ def index():
     # 3 tulisan terbaru dari semua user (kecuali akun dokumentasi 'docs')
     recent_posts = db.execute(
         '''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
+           u.plan_tier, u.plan_expires_at, u.custom_domain, u.custom_domain_verified,
            COUNT(DISTINCT l.id) as like_count
            FROM posts p
            JOIN users u ON p.user_id = u.id
@@ -185,6 +206,7 @@ def explore():
             # Postingan acak dari para penulis di Qata
             posts = db.execute(
                 f'''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
+                          u.plan_tier, u.plan_expires_at, u.custom_domain, u.custom_domain_verified,
                           COUNT(DISTINCT l.id) as like_count
                    {base_from}
                    ORDER BY RANDOM()
@@ -202,6 +224,7 @@ def explore():
 
             posts = db.execute(
                 f'''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
+                          u.plan_tier, u.plan_expires_at, u.custom_domain, u.custom_domain_verified,
                           COUNT(DISTINCT l.id) as like_count
                    {base_from}
                    ORDER BY COALESCE(p.published_at, p.created_at) DESC
@@ -220,6 +243,7 @@ def explore():
 
             posts = db.execute(
                 f'''SELECT p.*, u.username, u.display_name, u.is_premium, u.is_admin,
+                          u.plan_tier, u.plan_expires_at, u.custom_domain, u.custom_domain_verified,
                           COUNT(DISTINCT l.id) as like_count
                    {base_from}
                    ORDER BY like_count DESC, COALESCE(p.published_at, p.created_at) DESC
@@ -672,10 +696,16 @@ def user_rss(username):
         (user['id'],)
     ).fetchall()
 
+    from custom_domains import user_active_custom_domain
     base_domain = current_app.config.get('BASE_DOMAIN', 'qata.blog')
     subdomain_enabled = current_app.config.get('SUBDOMAIN_ENABLED', False)
+    custom_domain_enabled = current_app.config.get('CUSTOM_DOMAIN_ENABLED', False)
     is_prem = bool((user['is_premium'] if 'is_premium' in user.keys() else 0) or user['is_admin'])
-    if (subdomain_enabled or getattr(g, 'subdomain_user', None) == username) and is_prem:
+    active_cd = user_active_custom_domain(user) if custom_domain_enabled else None
+    if active_cd:
+        blog_url_root = f"https://{active_cd}"
+        blog_url = f"{blog_url_root}/"
+    elif (subdomain_enabled or getattr(g, 'subdomain_user', None) == username) and is_prem:
         blog_url_root = f"https://{username}.{base_domain}"
         blog_url = f"{blog_url_root}/"
     else:

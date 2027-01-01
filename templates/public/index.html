@@ -49,12 +49,12 @@
             {% for post in recent_posts %}
             <article class="post-row">
                 <h3>
-                    <a href="{{ blog_url(post['username'], '/' ~ post['slug'], is_premium=(post['is_premium'] or post['is_admin'])) }}">
+                    <a href="{{ blog_url(post, '/' ~ post['slug']) }}">
                         {{ post['title'] }}
                     </a>
                 </h3>
                 <div class="meta">
-                    <a href="{{ blog_url(post['username'], '', is_premium=(post['is_premium'] or post['is_admin'])) }}">@{{ post['username'] }}</a>
+                    <a href="{{ blog_url(post) }}">@{{ post['username'] }}</a>
                     <span class="dot">&middot;</span>
                     <span>{{ (post['published_at'] or post['created_at']) | waktu_relatif }}</span>
                     <span class="dot">&middot;</span>

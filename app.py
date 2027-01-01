@@ -7,6 +7,7 @@ from flask import Flask, send_from_directory, g, request, url_for, redirect, fla
 from flask_login import LoginManager, current_user
 from werkzeug.middleware.proxy_fix import ProxyFix
 from themes import CUSTOM_THEME_CSS
+from custom_domains import custom_domain_cache, user_active_custom_domain
 from i18n import (
     SUPPORTED_LANGS,
     LANG_COOKIE,
@@ -20,9 +21,11 @@ from i18n import (
 
 BASE_DOMAIN = os.environ.get('QATA_BASE_DOMAIN', 'qata.blog').strip().lower()
 SUBDOMAIN_ENABLED = os.environ.get('QATA_SUBDOMAIN_ENABLED', '0').strip().lower() in ('1', 'true', 'yes', 'on')
+CUSTOM_DOMAIN_ENABLED = os.environ.get('QATA_CUSTOM_DOMAIN_ENABLED', '0').strip().lower() in ('1', 'true', 'yes', 'on')
+CUSTOM_DOMAIN_TARGET = os.environ.get('QATA_CUSTOM_DOMAIN_TARGET', f'fallback.{BASE_DOMAIN}').strip().lower()
 
 class SubdomainRouterMiddleware:
-    """Memetakan permintaan <username>.<base_domain> ke rute /<username>/..."""
+    """Memetakan permintaan <username>.<base_domain> & custom domain ke rute /<username>/..."""
 
     PASSTHROUGH_PREFIXES = ('/static/', '/like/', '/.well-known/', '/lang/')
     PASSTHROUGH_PATHS = ('/favicon.ico', '/robots.txt')
@@ -33,9 +36,10 @@ class SubdomainRouterMiddleware:
         '/jelajahi/acak', '/discover/random',
     )
 
-    def __init__(self, wsgi_app, base_domain):
+    def __init__(self, wsgi_app, base_domain, app_ref=None):
         self.wsgi_app = wsgi_app
         self.base_domain = base_domain
+        self.app_ref = app_ref
 
     def _redirect(self, start_response, location, status='302 Found'):
         start_response(status, [
@@ -45,49 +49,111 @@ class SubdomainRouterMiddleware:
         ])
         return [b'']
 
+    def _not_found(self, start_response):
+        body = b'Not Found'
+        start_response('404 Not Found', [
+            ('Content-Type', 'text/plain; charset=utf-8'),
+            ('Content-Length', str(len(body))),
+            ('Cache-Control', 'no-store'),
+        ])
+        return [body]
+
+    def _route_blog_host(self, environ, start_response, base_domain, target_user, canonical_host, is_custom_domain=False):
+        path = environ.get('PATH_INFO', '/') or '/'
+        qs = environ.get('QUERY_STRING', '')
+        qs_suffix = ('?' + qs) if qs else ''
+
+        if path in self.PASSTHROUGH_PATHS or path.startswith(self.PASSTHROUGH_PREFIXES):
+            if is_custom_domain:
+                environ['HTTP_X_QATA_CUSTOM_DOMAIN_USER'] = target_user
+                environ['HTTP_X_QATA_CUSTOM_DOMAIN_HOST'] = canonical_host
+            return self.wsgi_app(environ, start_response)
+
+        if (
+            path == '/dashboard'
+            or path.startswith('/dashboard/')
+            or path == '/reset-password'
+            or path.startswith('/reset-password/')
+            or path in self.MAIN_DOMAIN_EXACT
+        ):
+            return self._redirect(
+                start_response,
+                f'https://{base_domain}{path}{qs_suffix}',
+                status='302 Found',
+            )
+
+        if path == f'/{target_user}' or path.startswith(f'/{target_user}/'):
+            stripped = path[len(target_user) + 1:] or '/'
+            return self._redirect(
+                start_response,
+                f'https://{canonical_host}{stripped}{qs_suffix}',
+                status='301 Moved Permanently',
+            )
+
+        environ['PATH_INFO'] = f'/{target_user}' if path == '/' else f'/{target_user}{path}'
+        if is_custom_domain:
+            environ['HTTP_X_QATA_CUSTOM_DOMAIN_USER'] = target_user
+            environ['HTTP_X_QATA_CUSTOM_DOMAIN_HOST'] = canonical_host
+        else:
+            environ['HTTP_X_QATA_SUBDOMAIN_USER'] = target_user
+        return self.wsgi_app(environ, start_response)
+
     def __call__(self, environ, start_response):
         host = (environ.get('HTTP_HOST') or '').split(':')[0].strip().lower()
-        suffix = '.' + self.base_domain
+        base_domain = (
+            self.app_ref.config.get('BASE_DOMAIN', self.base_domain)
+            if self.app_ref is not None else self.base_domain
+        )
+        base_domain = (base_domain or self.base_domain).strip().lower()
+
+        if (
+            not host
+            or host == base_domain
+            or host in ('localhost', '127.0.0.1', '::1')
+            or host.endswith('.localhost')
+        ):
+            return self.wsgi_app(environ, start_response)
+
+        suffix = '.' + base_domain
         if host.endswith(suffix) and len(host) > len(suffix):
             sub = host[:-len(suffix)]
             if sub and '.' not in sub:
-                path = environ.get('PATH_INFO', '/') or '/'
-                qs = environ.get('QUERY_STRING', '')
-                qs_suffix = ('?' + qs) if qs else ''
-
                 if sub == 'www':
+                    path = environ.get('PATH_INFO', '/') or '/'
+                    qs = environ.get('QUERY_STRING', '')
+                    qs_suffix = ('?' + qs) if qs else ''
                     return self._redirect(
                         start_response,
-                        f'https://{self.base_domain}{path}{qs_suffix}',
+                        f'https://{base_domain}{path}{qs_suffix}',
                         status='301 Moved Permanently',
                     )
+                return self._route_blog_host(
+                    environ, start_response, base_domain, sub, f'{sub}.{base_domain}',
+                    is_custom_domain=False,
+                )
+            return self.wsgi_app(environ, start_response)
 
-                if path in self.PASSTHROUGH_PATHS or path.startswith(self.PASSTHROUGH_PREFIXES):
-                    return self.wsgi_app(environ, start_response)
+        # Host di luar base_domain -> cek Custom Domain jika diaktifkan
+        cd_enabled = (
+            bool(self.app_ref.config.get('CUSTOM_DOMAIN_ENABLED', False))
+            if self.app_ref is not None else False
+        )
+        if not cd_enabled:
+            return self.wsgi_app(environ, start_response)
 
-                if path == '/dashboard' or path.startswith('/dashboard/') or path == '/reset-password' or path.startswith('/reset-password/') or path in self.MAIN_DOMAIN_EXACT:
-                    return self._redirect(
-                        start_response,
-                        f'https://{self.base_domain}{path}{qs_suffix}',
-                        status='302 Found',
-                    )
+        db_path = self.app_ref.config.get('DATABASE') if self.app_ref is not None else None
+        username = custom_domain_cache.get(host, db_path)
+        if not username:
+            return self._not_found(start_response)
 
-                if path == f'/{sub}' or path.startswith(f'/{sub}/'):
-                    stripped = path[len(sub) + 1:] or '/'
-                    return self._redirect(
-                        start_response,
-                        f'https://{sub}.{self.base_domain}{stripped}{qs_suffix}',
-                        status='301 Moved Permanently',
-                    )
-
-                environ['PATH_INFO'] = f'/{sub}' if path == '/' else f'/{sub}{path}'
-                environ['HTTP_X_QATA_SUBDOMAIN_USER'] = sub
-
-        return self.wsgi_app(environ, start_response)
+        return self._route_blog_host(
+            environ, start_response, base_domain, username, host,
+            is_custom_domain=True,
+        )
 
 app = Flask(__name__, instance_relative_config=True)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
-app.wsgi_app = SubdomainRouterMiddleware(app.wsgi_app, BASE_DOMAIN)
+app.wsgi_app = SubdomainRouterMiddleware(app.wsgi_app, BASE_DOMAIN, app_ref=app)
 
 _secret_key = os.environ.get('SECRET_KEY')
 if not _secret_key:
@@ -98,6 +164,10 @@ app.config.from_mapping(
     DATABASE=app.instance_path + '/qata.db',
     BASE_DOMAIN=BASE_DOMAIN,
     SUBDOMAIN_ENABLED=SUBDOMAIN_ENABLED,
+    CUSTOM_DOMAIN_ENABLED=CUSTOM_DOMAIN_ENABLED,
+    CUSTOM_DOMAIN_TARGET=CUSTOM_DOMAIN_TARGET,
+    CF_ZONE_ID=os.environ.get('CF_ZONE_ID', '').strip(),
+    CF_API_TOKEN=os.environ.get('CF_API_TOKEN', '').strip(),
     SESSION_COOKIE_NAME='qata_session',
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
@@ -125,6 +195,8 @@ if SUBDOMAIN_ENABLED and '.' in BASE_DOMAIN:
 def set_request_context():
     g.csp_nonce = secrets.token_urlsafe(16)
     g.subdomain_user = request.environ.get('HTTP_X_QATA_SUBDOMAIN_USER')
+    g.custom_domain_user = request.environ.get('HTTP_X_QATA_CUSTOM_DOMAIN_USER')
+    g.custom_domain_host = request.environ.get('HTTP_X_QATA_CUSTOM_DOMAIN_HOST')
     g.lang = detect_lang(request)
 
 @app.after_request
@@ -137,8 +209,11 @@ def set_security_headers(response):
     response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
     response.headers.setdefault(
         'Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
-    response.headers.setdefault(
-        'Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+    if getattr(g, 'custom_domain_host', None):
+        response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000')
+    else:
+        response.headers.setdefault(
+            'Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
 
     nonce = getattr(g, 'csp_nonce', None)
     if not nonce:
@@ -203,9 +278,11 @@ def set_language(lang_code):
     elif raw_next:
         parsed = urlsplit(raw_next)
         host = (parsed.hostname or '').lower()
+        cd_host = getattr(g, 'custom_domain_host', None)
         if parsed.scheme in ('http', 'https') and (
             host == BASE_DOMAIN
             or host.endswith('.' + BASE_DOMAIN)
+            or (cd_host and host == cd_host)
             or host in ('localhost', '127.0.0.1')
             or host.endswith('.localhost')
         ):
@@ -243,17 +320,19 @@ def switch_lang_url(lang_code):
     return url_for('set_language', lang_code=lang_code, next=next_path)
 
 def main_url(endpoint, **values):
-    """Bangun URL menuju domain utama (berguna saat user mengakses subdomain)."""
+    """Bangun URL menuju domain utama (berguna saat user mengakses subdomain atau custom domain)."""
     rel = url_for(endpoint, **values)
-    if getattr(g, 'subdomain_user', None) and rel.startswith('/'):
-        return f"https://{BASE_DOMAIN}{rel}"
+    if (getattr(g, 'subdomain_user', None) or getattr(g, 'custom_domain_host', None)) and rel.startswith('/'):
+        base_domain = app.config.get('BASE_DOMAIN', BASE_DOMAIN)
+        return f"https://{base_domain}{rel}"
     return rel
 
-def blog_url(user_or_username, subpath='', is_premium=None, external=False):
-    """Bangun URL blog pengguna (otomatis memakai subdomain jika Premium & aktif)."""
+def blog_url(user_or_username, subpath='', is_premium=None, external=False, custom_domain=None):
+    """Bangun URL blog pengguna (otomatis memakai custom domain / subdomain jika aktif)."""
     if isinstance(user_or_username, str):
         uname = user_or_username
         prem = bool(is_premium)
+        active_cd = (custom_domain or '').strip().lower() or None
     else:
         uname = user_or_username['username'] if isinstance(user_or_username, (dict, sqlite3.Row)) else user_or_username.username
         if is_premium is not None:
@@ -263,19 +342,36 @@ def blog_url(user_or_username, subpath='', is_premium=None, external=False):
             prem = bool((user_or_username['is_premium'] if 'is_premium' in keys else 0) or (user_or_username['is_admin'] if 'is_admin' in keys else 0))
         else:
             prem = bool(getattr(user_or_username, 'is_premium', False) or getattr(user_or_username, 'is_admin', False))
+        active_cd = (custom_domain or '').strip().lower() or user_active_custom_domain(user_or_username)
 
     if subpath and not subpath.startswith('/'):
         subpath = '/' + subpath
 
+    base_domain = app.config.get('BASE_DOMAIN', BASE_DOMAIN)
+    sub_enabled = bool(app.config.get('SUBDOMAIN_ENABLED', SUBDOMAIN_ENABLED))
+    cd_enabled = bool(app.config.get('CUSTOM_DOMAIN_ENABLED', False))
     sub_user = getattr(g, 'subdomain_user', None)
-    if SUBDOMAIN_ENABLED and prem:
+    cd_user = getattr(g, 'custom_domain_user', None)
+    cd_host = getattr(g, 'custom_domain_host', None)
+
+    if cd_enabled and active_cd:
+        if cd_host == active_cd and not external:
+            return subpath or '/'
+        return f"https://{active_cd}{subpath or '/'}"
+
+    if cd_user == uname and cd_host:
+        if external:
+            return f"https://{cd_host}{subpath or '/'}"
+        return subpath or '/'
+
+    if sub_enabled and prem:
         if sub_user == uname and not external:
             return subpath or '/'
-        return f"https://{uname}.{BASE_DOMAIN}{subpath or '/'}"
+        return f"https://{uname}.{base_domain}{subpath or '/'}"
 
     if sub_user == uname:
         if external:
-            return f"https://{uname}.{BASE_DOMAIN}{subpath or '/'}"
+            return f"https://{uname}.{base_domain}{subpath or '/'}"
         return subpath or '/'
 
     rel = f"/{uname}{subpath}"
@@ -283,7 +379,7 @@ def blog_url(user_or_username, subpath='', is_premium=None, external=False):
         try:
             return f"{request.url_root.rstrip('/')}{rel}"
         except RuntimeError:
-            return f"https://{BASE_DOMAIN}{rel}"
+            return f"https://{base_domain}{rel}"
     return rel
 
 app.jinja_env.globals['blog_url'] = blog_url
@@ -307,8 +403,9 @@ def inject_page_theme():
         csp_nonce=nonce,
         main_url=main_url,
         blog_url=blog_url,
-        base_domain=BASE_DOMAIN,
-        subdomain_enabled=SUBDOMAIN_ENABLED,
+        base_domain=app.config.get('BASE_DOMAIN', BASE_DOMAIN),
+        subdomain_enabled=bool(app.config.get('SUBDOMAIN_ENABLED', SUBDOMAIN_ENABLED)),
+        custom_domain_enabled=bool(app.config.get('CUSTOM_DOMAIN_ENABLED', False)),
         turnstile_site_key=ts_site_key if (ts_site_key and ts_secret_key) else '',
         mail_enabled=bool(app.config.get('RESEND_API_KEY', '').strip()),
         t=t,

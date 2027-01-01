@@ -13,13 +13,21 @@ import bcrypt
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
 from flask_login import login_user, logout_user, login_required, current_user, UserMixin
 from database import get_db, ensure_user_default_pages
+from custom_domains import user_has_custom_domain_entitlement
 from i18n import t, get_lang
 from mailer import is_mail_configured, send_password_reset_email
 
 auth_bp = Blueprint('auth', __name__)
 
 class User(UserMixin):
-    def __init__(self, id, username, email, display_name, bio, website, twitter, instagram, is_admin, active, theme_preference='light', can_upload_image=0, threads=None, letterbird=None, is_premium=0, premium_since=None, custom_css=None):
+    def __init__(
+        self, id, username, email, display_name, bio, website, twitter, instagram,
+        is_admin, active, theme_preference='light', can_upload_image=0,
+        threads=None, letterbird=None, is_premium=0, premium_since=None, custom_css=None,
+        plan_tier='free', plan_billing='none', plan_expires_at=None,
+        custom_domain=None, custom_domain_verified=0, custom_domain_token=None,
+        custom_domain_cf_id=None, custom_domain_verified_at=None,
+    ):
         self.id = id
         self.username = username
         self.email = email
@@ -37,6 +45,14 @@ class User(UserMixin):
         self.is_premium = bool(is_premium or is_admin)
         self.premium_since = premium_since
         self.can_upload_image = bool(can_upload_image or is_premium or is_admin)
+        self.plan_tier = (plan_tier or ('premium' if self.is_premium else 'free')).strip().lower()
+        self.plan_billing = (plan_billing or ('lifetime' if self.is_premium else 'none')).strip().lower()
+        self.plan_expires_at = plan_expires_at
+        self.custom_domain = custom_domain or None
+        self.custom_domain_verified = bool(custom_domain_verified)
+        self.custom_domain_token = custom_domain_token or None
+        self.custom_domain_cf_id = custom_domain_cf_id or None
+        self.custom_domain_verified_at = custom_domain_verified_at
 
     def get_id(self):
         return str(self.id)
@@ -44,6 +60,10 @@ class User(UserMixin):
     @property
     def is_active(self):
         return bool(self.active)
+
+    @property
+    def is_platinum(self):
+        return user_has_custom_domain_entitlement(self)
 
 def _user_from_row(row):
     if row is None:
@@ -56,6 +76,14 @@ def _user_from_row(row):
     is_premium = row['is_premium'] if 'is_premium' in keys else 0
     premium_since = row['premium_since'] if 'premium_since' in keys else None
     custom_css = row['custom_css'] if 'custom_css' in keys else None
+    plan_tier = row['plan_tier'] if 'plan_tier' in keys else ('premium' if (is_premium or row['is_admin']) else 'free')
+    plan_billing = row['plan_billing'] if 'plan_billing' in keys else ('lifetime' if (is_premium or row['is_admin']) else 'none')
+    plan_expires_at = row['plan_expires_at'] if 'plan_expires_at' in keys else None
+    custom_domain = row['custom_domain'] if 'custom_domain' in keys else None
+    custom_domain_verified = row['custom_domain_verified'] if 'custom_domain_verified' in keys else 0
+    custom_domain_token = row['custom_domain_token'] if 'custom_domain_token' in keys else None
+    custom_domain_cf_id = row['custom_domain_cf_id'] if 'custom_domain_cf_id' in keys else None
+    custom_domain_verified_at = row['custom_domain_verified_at'] if 'custom_domain_verified_at' in keys else None
     return User(
         row['id'], row['username'], row['email'],
         row['display_name'], row['bio'], row['website'],
@@ -66,7 +94,15 @@ def _user_from_row(row):
         letterbird,
         is_premium,
         premium_since,
-        custom_css
+        custom_css,
+        plan_tier,
+        plan_billing,
+        plan_expires_at,
+        custom_domain,
+        custom_domain_verified,
+        custom_domain_token,
+        custom_domain_cf_id,
+        custom_domain_verified_at,
     )
 
 def get_user_by_id(user_id):
@@ -94,7 +130,7 @@ USERNAME_RESERVED = {
     'robots', 'sitemap', 'favicon', 'login', 'logout', 'register',
     'tulisan', 'tentang', 'page', 'rss', 'sistem', 'system',
     'jelajahi', 'explore', 'discover',
-    'mail', 'cdn', 'blog', 'app', 'dev', 'staging', 'test', 'smtp', 'ftp',
+    'mail', 'cdn', 'blog', 'app', 'dev', 'staging', 'test', 'smtp', 'ftp', 'fallback',
     'ns1', 'ns2', 'status', 'docs', 'doc', 'donasi', 'premium', 'pembayaran',
     'lupa-password', 'reset-password',
 }

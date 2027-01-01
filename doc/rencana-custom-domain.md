@@ -204,19 +204,25 @@ Skrip ringan `scripts/check_renewals.py` dijalankan sekali sehari lewat cron di 
 > **Belum dieksekusi.** Gunakan checklist ini saat sudah siap mulai menerapkan fitur Custom Domain, skema 4 paket, kode diskon, dan pengingat otomatis.
 
 ### Infrastruktur & Persiapan Non-Teknis
-- [ ] Aktifkan **Cloudflare for SaaS** di dashboard Cloudflare `qata.blog` & buat **Fallback Origin** (`fallback.qata.blog`).
-- [ ] Buat **Cloudflare API Token** dan tambahkan variabel env (`CF_ZONE_ID`, `CF_API_TOKEN`, `QATA_CUSTOM_DOMAIN_TARGET`, `QATA_CUSTOM_DOMAIN_ENABLED`).
-- [ ] Sesuaikan konfigurasi **Nginx** di VPS agar meneruskan host dinamis.
+- [x] Aktifkan **Cloudflare for SaaS** di dashboard Cloudflare `qata.blog` & buat **Fallback Origin** (`fallback.qata.blog`).
+- [x] Buat **Cloudflare API Token** dan tambahkan variabel env (`CF_ZONE_ID`, `CF_API_TOKEN`, `QATA_CUSTOM_DOMAIN_TARGET`, `QATA_CUSTOM_DOMAIN_ENABLED`).
+- [x] Sesuaikan konfigurasi **Nginx** di VPS agar meneruskan host dinamis.
 - [ ] Siapkan daftar **link *affiliate*** penyedia domain (DomaiNesia, Niagahoster, Rumahweb, Namecheap, Porkbun, dll.) untuk ditampilkan di checkout & panduan domain.
 
 ### Implementasi Kode
-- [ ] Tambahkan kolom & indeks `custom_domain*`, `plan_tier`, `plan_billing`, `plan_expires_at`, serta tabel `discount_codes` (dan kolom paket/diskon/pro-rata pada pembayaran) di `database.py`.
-- [ ] Buat migrasi data agar seluruh pengguna Premium lama (Rp 25.000) otomatis tercatat sebagai `plan_tier='premium'`, `plan_billing='lifetime'`, `plan_expires_at=NULL`.
-- [ ] Buat helper validasi, klien Cloudflare API, & pengecekan propagasi DNS via DoH (`custom_domains.py`).
-- [ ] Perbarui middleware routing & `blog_url()` di `app.py` serta `_check_subdomain_redirect()` di `public.py`.
-- [ ] Perbarui halaman checkout/donasi untuk 4 paket (Premium/Platinum Tahunan & Sekali Bayar), perhitungan kredit pro-rata upgrade Tahunan → Tahunan, input **kode diskon**, serta panduan setup DNS + link *affiliate*.
-- [ ] Tambahkan UI pengaturan custom domain & tombol **Cek Propagasi DNS & SSL** di `dashboard.py` + template + terjemahan `i18n.py`.
-- [ ] Tambahkan panel Admin untuk manajemen custom domain, konfirmasi paket/upgrade, dan CRUD **kode diskon**.
-- [ ] Buat skrip cron `scripts/check_renewals.py` untuk pengingat H-30/H-7/H-1 via `mailer.py`, auto-expire ke Gratis pas H-1, dan pembersihan custom hostname Cloudflare pada H+30.
-- [ ] Tulis unit test (`tests/test_custom_domain.py`, termasuk tes paket, upgrade pro-rata, kode diskon, dan auto-expire) dan pastikan semua test lulus.
-- [ ] Perbarui `doc/CHANGELOG.md` dan dokumentasi pengguna sebelum deploy.
+- [x] Tambahkan kolom & indeks `custom_domain*`, `plan_tier`, `plan_billing`, `plan_expires_at`, serta tabel `discount_codes` (dan kolom paket/diskon/pro-rata pada pembayaran) di `database.py`.
+- [x] Buat migrasi data agar seluruh pengguna Premium lama (Rp 25.000) otomatis tercatat sebagai `plan_tier='premium'`, `plan_billing='lifetime'`, `plan_expires_at=NULL`.
+- [x] Buat helper validasi, klien Cloudflare API, & pengecekan propagasi DNS via DoH (`custom_domains.py`).
+- [x] Perbarui middleware routing & `blog_url()` di `app.py` serta `_check_subdomain_redirect()` di `public.py`.
+- [x] Perbarui halaman checkout/donasi untuk 4 paket (Premium/Platinum Tahunan & Sekali Bayar), perhitungan kredit pro-rata upgrade Tahunan → Tahunan, input **kode diskon**, serta panduan setup DNS + link *affiliate*.
+- [x] Tambahkan UI pengaturan custom domain & tombol **Cek Propagasi DNS & SSL** di `dashboard.py` + template + terjemahan `i18n.py`.
+- [x] Tambahkan panel Admin untuk manajemen custom domain, konfirmasi paket/upgrade, dan CRUD **kode diskon**.
+- [x] Buat skrip cron `scripts/check_renewals.py` untuk pengingat H-30/H-7/H-1 via `mailer.py`, auto-expire ke Gratis pas H-1, dan pembersihan custom hostname Cloudflare pada H+30.
+- [x] Tulis unit test (`tests/test_custom_domain.py`, termasuk tes paket, upgrade pro-rata, kode diskon, dan auto-expire) dan pastikan semua test lulus.
+- [x] Perbarui `doc/CHANGELOG.md` dan dokumentasi pengguna sebelum deploy.
+
+Contoh jadwal **cron harian di VPS** (`crontab -e`), dijalankan setiap hari pukul 08:00 WIB (01:00 UTC):
+
+```cron
+0 1 * * * cd /var/www/qata && /var/www/qata/venv/bin/python scripts/check_renewals.py >> /var/log/qata-renewals.log 2>&1
+```

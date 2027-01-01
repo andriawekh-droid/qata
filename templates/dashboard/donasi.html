@@ -20,13 +20,18 @@
             </div>
         </div>
 
-        {% if is_premium %}
+        {% if is_premium_user %}
         <div class="premium-status-box is-active">
             <div class="premium-status-head">
-                <span class="badge badge-premium">{{ t('payment.active_badge') }}</span>
-                <strong>{{ t('payment.active_title') }}</strong>
+                <span class="badge {{ 'badge-platinum' if is_platinum_user else 'badge-premium' }}">
+                    {{ t('dash.platinum_badge') if is_platinum_user else t('payment.active_badge') }}
+                </span>
+                <strong>{{ t('plan.current_status', tier=(user_plan_tier|capitalize), billing=(t('plan.billing_lifetime') if user_plan_billing == 'lifetime' else t('plan.billing_annual'))) }}</strong>
             </div>
             <p class="premium-status-desc">
+                {% if user_plan_expires_at and user_plan_billing == 'annual' %}
+                    {{ t('plan.expires_label', date=user_plan_expires_at) }} &middot;
+                {% endif %}
                 {{ t('payment.active_desc', subdomain=(current_user.username ~ '.' ~ base_domain), pending_note=('' if subdomain_enabled else t('payment.subdomain_pending_note'))) }}
             </p>
         </div>
@@ -34,7 +39,7 @@
         <div class="premium-status-box">
             <div class="premium-status-head">
                 <span class="badge badge-premium">{{ t('payment.promo_badge') }}</span>
-                <strong>{{ t('payment.promo_title', idr=format_money(min_premium, 'IDR'), usd=format_money(min_premium_usd, 'USD')) }}</strong>
+                <strong>{{ t('plan.desc_platinum') }}</strong>
             </div>
             <ul class="premium-benefits">
                 <li>{{ t('payment.benefit_upload') }}</li>
@@ -134,35 +139,90 @@
         </div>
 
         <form method="POST" enctype="multipart/form-data" class="payment-form" id="paymentForm"
-              data-min-idr="{{ min_premium }}" data-min-usd="{{ min_premium_usd }}">
+              data-min-idr="{{ min_premium }}" data-min-usd="{{ min_premium_usd }}"
+              data-check-discount-url="{{ url_for('dashboard.donasi_check_discount') }}">
             <h2>{{ t('payment.form_title') }}</h2>
-            {% set default_type = 'donation' if is_premium else 'premium' %}
+            {% set default_type = 'plan' %}
             <input type="hidden" name="type" id="paymentTypeInput" value="{{ default_type }}">
+            <input type="hidden" name="plan_key" id="planKeyInput" value="{{ selected_plan_key }}">
             <input type="hidden" name="method" id="paymentMethodInput" value="{{ default_method }}">
 
             <div class="payment-tabs" role="tablist" aria-label="{{ t('payment.form_title') }}">
                 <button type="button" role="tab"
                         id="tabPremium"
-                        data-type="premium"
-                        aria-selected="{{ 'true' if default_type == 'premium' else 'false' }}"
-                        class="payment-tab {% if default_type == 'premium' %}active{% endif %}">
+                        data-type="plan"
+                        aria-selected="true"
+                        class="payment-tab active">
                     {{ t('payment.tab_premium') }}
                 </button>
                 <button type="button" role="tab"
                         id="tabDonation"
                         data-type="donation"
-                        aria-selected="{{ 'true' if default_type == 'donation' else 'false' }}"
-                        class="payment-tab {% if default_type == 'donation' %}active{% endif %}">
+                        aria-selected="false"
+                        class="payment-tab">
                     {{ t('payment.tab_donation') }}
                 </button>
             </div>
 
-            <p class="payment-type-hint" id="paymentTypeHint">
-                {% if default_type == 'premium' %}
-                    {{ t('payment.hint_premium_usd') if default_method == 'paypal' else t('payment.hint_premium_idr') }}
-                {% else %}
-                    {{ t('payment.hint_donation') }}
-                {% endif %}
+            <div id="planPickerSection">
+                <div class="plan-grid">
+                    {% for pl in plans %}
+                    <button type="button"
+                            class="plan-card {% if pl.key == selected_plan_key %}active{% endif %}"
+                            data-plan-key="{{ pl.key }}"
+                            data-tier="{{ pl.tier }}"
+                            data-idr-base="{{ pl.quote_idr.base_price }}"
+                            data-idr-prorata="{{ pl.quote_idr.prorata_credit }}"
+                            data-idr-final="{{ pl.quote_idr.final_price }}"
+                            data-usd-base="{{ pl.quote_usd.base_price }}"
+                            data-usd-prorata="{{ pl.quote_usd.prorata_credit }}"
+                            data-usd-final="{{ pl.quote_usd.final_price }}">
+                        <div class="plan-card-head">
+                            <span class="plan-card-name">{{ t('plan.' ~ pl.key) }}</span>
+                            <span class="plan-card-price js-plan-price">
+                                {{ format_money(pl.usd, 'USD') if default_method == 'paypal' else format_money(pl.idr, 'IDR') }}
+                            </span>
+                        </div>
+                        <div class="plan-card-billing">{{ t('plan.per_year') if pl.billing == 'annual' else t('plan.once_forever') }}</div>
+                        <p class="plan-card-desc">{{ t('plan.desc_platinum') if pl.tier == 'platinum' else t('plan.desc_premium') }}</p>
+                    </button>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label for="discountCodeInput">{{ t('plan.discount_label') }}</label>
+                    <div class="discount-row">
+                        <input type="text" id="discountCodeInput" name="discount_code"
+                               placeholder="{{ t('plan.discount_placeholder') }}" maxlength="32">
+                        <button type="button" class="btn btn-secondary" id="applyDiscountBtn">{{ t('plan.discount_apply') }}</button>
+                    </div>
+                    <small id="discountFeedback" class="d-none"></small>
+                </div>
+
+                <div class="price-breakdown" id="priceBreakdown">
+                    <div class="price-breakdown-row">
+                        <span>{{ t('plan.summary_base') }}</span>
+                        <span id="summaryBase">-</span>
+                    </div>
+                    <div class="price-breakdown-row d-none" id="summaryProrataRow">
+                        <span>{{ t('plan.summary_prorata') }}</span>
+                        <span id="summaryProrata">-</span>
+                    </div>
+                    <div class="price-breakdown-row d-none" id="summaryDiscountRow">
+                        <span>{{ t('plan.summary_discount') }}</span>
+                        <span id="summaryDiscount">-</span>
+                    </div>
+                    <div class="price-breakdown-row price-breakdown-total">
+                        <span>{{ t('plan.summary_total') }}</span>
+                        <span id="summaryTotal">-</span>
+                    </div>
+                </div>
+
+                <p class="payment-type-hint d-none" id="platinumDnsHint">{{ t('plan.platinum_dns_note') }}</p>
+            </div>
+
+            <p class="payment-type-hint d-none" id="paymentTypeHint">
+                {{ t('payment.hint_donation') }}
             </p>
 
             <div class="payment-grid">
@@ -171,10 +231,8 @@
                         {{ t('payment.amount_usd') if default_method == 'paypal' else t('payment.amount_idr') }}
                     </label>
                     <input type="text" id="amountInput" name="amount" inputmode="decimal" required
-                           placeholder="{% if default_method == 'paypal' %}{{ '3' if default_type == 'premium' else '5' }}{% else %}{{ '25.000' if default_type == 'premium' else '10.000' }}{% endif %}">
-                    <small id="amountMinError" class="field-error d-none">
-                        {{ t('payment.min_err_usd') if default_method == 'paypal' else t('payment.min_err_idr') }}
-                    </small>
+                           placeholder="{% if default_method == 'paypal' %}5{% else %}50.000{% endif %}">
+                    <small id="amountMinError" class="field-error d-none"></small>
                 </div>
 
                 <div class="form-group">
@@ -216,7 +274,10 @@
                     <div class="payment-history-meta">
                         <strong class="payment-amount">{{ format_money(p['amount'], p_currency) }}</strong>
                         <span class="badge payment-type-badge">
-                            {{ t('payment.type_premium') if p['type'] == 'premium' else t('payment.type_donation') }}
+                            {% if p['type'] == 'plan' and p['plan_tier'] and p['plan_billing'] %}
+                                {{ t('plan.' ~ p['plan_tier'] ~ '_' ~ p['plan_billing']) }}
+                            {% elif p['type'] == 'premium' %}{{ t('payment.type_premium') }}
+                            {% else %}{{ t('payment.type_donation') }}{% endif %}
                         </span>
                         <span class="badge payment-type-badge">
                             {{ 'PayPal' if p_method == 'paypal' else 'QRIS' }}
@@ -269,11 +330,12 @@ document.getElementById('copyNmidBtn')?.addEventListener('click', salinNMID);
 (function() {
     const form = document.getElementById('paymentForm');
     if (!form) return;
-    const minIdr = parseInt(form.dataset.minIdr || '25000', 10);
-    const minUsd = parseFloat(form.dataset.minUsd || '3');
     const typeInput = document.getElementById('paymentTypeInput');
+    const planKeyInput = document.getElementById('planKeyInput');
     const methodInput = document.getElementById('paymentMethodInput');
+    const planPickerSection = document.getElementById('planPickerSection');
     const hintEl = document.getElementById('paymentTypeHint');
+    const platinumDnsHint = document.getElementById('platinumDnsHint');
     const amountLabel = document.getElementById('amountLabel');
     const senderLabel = document.getElementById('senderLabel');
     const amountInput = document.getElementById('amountInput');
@@ -282,49 +344,80 @@ document.getElementById('copyNmidBtn')?.addEventListener('click', salinNMID);
     const paypalPanel = document.getElementById('paypalPanel');
     const typeTabs = form.querySelectorAll('.payment-tab');
     const methodTabs = document.querySelectorAll('.method-tab');
+    const planCards = form.querySelectorAll('.plan-card');
+    const discountInput = document.getElementById('discountCodeInput');
+    const applyDiscountBtn = document.getElementById('applyDiscountBtn');
+    const discountFeedback = document.getElementById('discountFeedback');
+    const summaryBase = document.getElementById('summaryBase');
+    const summaryProrataRow = document.getElementById('summaryProrataRow');
+    const summaryProrata = document.getElementById('summaryProrata');
+    const summaryDiscountRow = document.getElementById('summaryDiscountRow');
+    const summaryDiscount = document.getElementById('summaryDiscount');
+    const summaryTotal = document.getElementById('summaryTotal');
+    const checkUrl = form.dataset.checkDiscountUrl;
 
     const i18n = {
-        hintPremIdr: {{ t('payment.hint_premium_idr') | tojson }},
-        hintPremUsd: {{ t('payment.hint_premium_usd') | tojson }},
-        hintDonation: {{ t('payment.hint_donation') | tojson }},
         amountIdr: {{ t('payment.amount_idr') | tojson }},
         amountUsd: {{ t('payment.amount_usd') | tojson }},
-        minErrIdr: {{ t('payment.min_err_idr') | tojson }},
-        minErrUsd: {{ t('payment.min_err_usd') | tojson }},
         senderQris: {{ t('payment.sender_qris') | tojson }},
-        senderPaypal: {{ t('payment.sender_paypal') | tojson }}
+        senderPaypal: {{ t('payment.sender_paypal') | tojson }},
+        appliedFmt: {{ t('plan.discount_applied', code='__CODE__') | tojson }}
     };
 
+    let currentQuote = null;
+
     function formatRibuan(raw) {
-        const digits = raw.replace(/[^\d]/g, '');
+        const digits = String(raw || '').replace(/[^\d]/g, '');
         return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     }
 
-    function numericAmount() {
-        if (methodInput.value === 'paypal') {
-            const clean = (amountInput.value || '').replace(/[^\d.,]/g, '').replace(',', '.');
-            return parseFloat(clean) || 0;
-        }
-        return parseInt((amountInput.value || '').replace(/[^\d]/g, ''), 10) || 0;
+    function fmtMoney(val, isPaypal) {
+        if (isPaypal) return '$' + Number(val || 0);
+        return 'Rp ' + formatRibuan(Math.round(Number(val || 0)));
     }
 
-    function updateValidationHint() {
-        const num = numericAmount();
-        const minVal = methodInput.value === 'paypal' ? minUsd : minIdr;
-        minError.textContent = methodInput.value === 'paypal' ? i18n.minErrUsd : i18n.minErrIdr;
-        if (typeInput.value === 'premium' && num > 0 && num < minVal) {
-            minError.classList.remove('d-none');
+    function activeCard() {
+        return form.querySelector('.plan-card.active') || planCards[0];
+    }
+
+    function applyQuoteToSummary(q, isPaypal) {
+        currentQuote = q;
+        summaryBase.textContent = fmtMoney(q.base_price, isPaypal);
+        if (q.prorata_credit && q.prorata_credit > 0) {
+            summaryProrataRow.classList.remove('d-none');
+            summaryProrata.textContent = '-' + fmtMoney(q.prorata_credit, isPaypal);
         } else {
-            minError.classList.add('d-none');
+            summaryProrataRow.classList.add('d-none');
         }
+        if (q.discount_amount && q.discount_amount > 0) {
+            summaryDiscountRow.classList.remove('d-none');
+            summaryDiscount.textContent = '-' + fmtMoney(q.discount_amount, isPaypal);
+        } else {
+            summaryDiscountRow.classList.add('d-none');
+        }
+        summaryTotal.textContent = fmtMoney(q.final_price, isPaypal);
+        amountInput.value = isPaypal ? String(q.final_price) : formatRibuan(q.final_price);
+    }
+
+    function syncLocalQuote() {
+        const isPaypal = methodInput.value === 'paypal';
+        const card = activeCard();
+        if (!card) return;
+        const base = Number(isPaypal ? card.dataset.usdBase : card.dataset.idrBase);
+        const prorata = Number(isPaypal ? card.dataset.usdProrata : card.dataset.idrProrata);
+        const finalP = Number(isPaypal ? card.dataset.usdFinal : card.dataset.idrFinal);
+        applyQuoteToSummary({ base_price: base, prorata_credit: prorata, discount_amount: 0, final_price: finalP }, isPaypal);
+        platinumDnsHint.classList.toggle('d-none', card.dataset.tier !== 'platinum');
     }
 
     function refreshUI() {
         const isPaypal = methodInput.value === 'paypal';
-        const isPremium = typeInput.value === 'premium';
+        const isPlan = typeInput.value === 'plan';
 
         qrisPanel.classList.toggle('d-none', isPaypal);
         paypalPanel.classList.toggle('d-none', !isPaypal);
+        planPickerSection.classList.toggle('d-none', !isPlan);
+        hintEl.classList.toggle('d-none', isPlan);
 
         methodTabs.forEach((btn) => {
             const active = btn.dataset.method === methodInput.value;
@@ -338,25 +431,71 @@ document.getElementById('copyNmidBtn')?.addEventListener('click', salinNMID);
             btn.setAttribute('aria-selected', active ? 'true' : 'false');
         });
 
+        planCards.forEach((c) => {
+            const priceEl = c.querySelector('.js-plan-price');
+            if (priceEl) {
+                priceEl.textContent = fmtMoney(isPaypal ? c.dataset.usdBase : c.dataset.idrBase, isPaypal);
+            }
+            const active = c.dataset.planKey === planKeyInput.value;
+            c.classList.toggle('active', active);
+        });
+
         amountLabel.textContent = isPaypal ? i18n.amountUsd : i18n.amountIdr;
         senderLabel.textContent = isPaypal ? i18n.senderPaypal : i18n.senderQris;
-        amountInput.placeholder = isPaypal ? (isPremium ? '3' : '5') : (isPremium ? '25.000' : '10.000');
         amountInput.inputMode = isPaypal ? 'decimal' : 'numeric';
+        minError.classList.add('d-none');
 
-        if (isPremium) {
-            hintEl.textContent = isPaypal ? i18n.hintPremUsd : i18n.hintPremIdr;
+        if (isPlan) {
+            syncLocalQuote();
         } else {
-            hintEl.textContent = i18n.hintDonation;
+            amountInput.placeholder = isPaypal ? '5' : '10.000';
+            amountInput.value = '';
         }
-        updateValidationHint();
+    }
+
+    async function checkDiscount() {
+        if (!checkUrl || !discountInput) return;
+        const code = discountInput.value.trim();
+        if (!code) {
+            discountFeedback.classList.add('d-none');
+            syncLocalQuote();
+            return;
+        }
+        try {
+            const resp = await fetch(checkUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    plan_key: planKeyInput.value,
+                    method: methodInput.value,
+                    discount_code: code
+                })
+            });
+            const data = await resp.json();
+            const isPaypal = methodInput.value === 'paypal';
+            discountFeedback.classList.remove('d-none');
+            if (data.ok && data.quote) {
+                discountFeedback.className = 'field-success';
+                discountFeedback.textContent = i18n.appliedFmt.replace('__CODE__', data.quote.discount_code || code.toUpperCase());
+                applyQuoteToSummary(data.quote, isPaypal);
+            } else {
+                discountFeedback.className = 'field-error';
+                discountFeedback.textContent = data.error || 'Kode diskon tidak valid.';
+                if (data.quote) applyQuoteToSummary(data.quote, isPaypal);
+            }
+        } catch (err) {
+            discountFeedback.classList.remove('d-none');
+            discountFeedback.className = 'field-error';
+            discountFeedback.textContent = 'Gagal memeriksa kode diskon.';
+        }
     }
 
     methodTabs.forEach((btn) => {
         btn.addEventListener('click', () => {
             if (methodInput.value !== btn.dataset.method) {
                 methodInput.value = btn.dataset.method;
-                amountInput.value = '';
                 refreshUI();
+                if (typeInput.value === 'plan' && discountInput.value.trim()) checkDiscount();
             }
         });
     });
@@ -368,24 +507,25 @@ document.getElementById('copyNmidBtn')?.addEventListener('click', salinNMID);
         });
     });
 
+    planCards.forEach((card) => {
+        card.addEventListener('click', () => {
+            planKeyInput.value = card.dataset.planKey;
+            refreshUI();
+            if (discountInput.value.trim()) checkDiscount();
+        });
+    });
+
+    applyDiscountBtn?.addEventListener('click', checkDiscount);
+
     amountInput.addEventListener('input', () => {
         if (methodInput.value === 'qris') {
             amountInput.value = formatRibuan(amountInput.value);
         } else {
             amountInput.value = amountInput.value.replace(/[^\d.,]/g, '');
         }
-        updateValidationHint();
     });
 
-    form.addEventListener('submit', (e) => {
-        const num = numericAmount();
-        const minVal = methodInput.value === 'paypal' ? minUsd : minIdr;
-        if (typeInput.value === 'premium' && num < minVal) {
-            e.preventDefault();
-            minError.classList.remove('d-none');
-            amountInput.focus();
-        }
-    });
+    refreshUI();
 })();
 </script>
 {% endblock %}

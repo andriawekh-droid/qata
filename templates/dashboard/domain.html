@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t('domain.title') }}{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('dashboard.index') }}" class="back-link">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    {{ t('pages.back_dash') | replace('← ', '') }}
+</a>
+
+<div class="dashboard-header">
+    <div>
+        <h1>{{ t('domain.heading') }}</h1>
+        <p class="donasi-sub">{{ t('domain.sub') }}</p>
+    </div>
+</div>
+
+{% if not entitled %}
+<div class="domain-status-card">
+    <div class="domain-status-head">
+        <strong>{{ t('domain.locked_title') }}</strong>
+        <span class="badge badge-platinum">{{ t('dash.platinum_badge') }}</span>
+    </div>
+    <p>{{ t('domain.locked_desc') }}</p>
+    <a href="{{ url_for('dashboard.donasi', plan='platinum_annual') }}" class="btn">{{ t('domain.locked_cta') }}</a>
+</div>
+{% else %}
+    {% set current_dom = domain_user['custom_domain'] if domain_user else None %}
+    {% set is_verified = domain_user['custom_domain_verified'] if domain_user else 0 %}
+
+    <div class="domain-status-card">
+        <div class="domain-status-head">
+            <strong>{{ current_dom or t('domain.input_label') }}</strong>
+            {% if current_dom %}
+                {% if is_verified %}
+                    <span class="badge badge-published">{{ t('domain.status_active') }}</span>
+                {% else %}
+                    <span class="badge badge-draft">{{ t('domain.status_pending') }}</span>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        <form method="POST" action="{{ url_for('dashboard.custom_domain') }}" class="form-group">
+            <label for="customDomainInput">{{ t('domain.input_label') }}</label>
+            <div class="discount-row">
+                <input type="text" id="customDomainInput" name="custom_domain"
+                       value="{{ current_dom or '' }}"
+                       placeholder="{{ t('domain.input_placeholder') }}"
+                       required>
+                <button type="submit" class="btn">{{ t('domain.btn_save') }}</button>
+            </div>
+        </form>
+
+        {% if current_dom %}
+        <div class="domain-actions">
+            <form method="POST" action="{{ url_for('dashboard.custom_domain_check') }}">
+                <button type="submit" class="btn btn-secondary">{{ t('domain.btn_check') }}</button>
+            </form>
+            <form method="POST" action="{{ url_for('dashboard.custom_domain_delete') }}"
+                  data-confirm="{{ t('domain.confirm_delete') }}">
+                <button type="submit" class="btn btn-reject">{{ t('domain.btn_delete') }}</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if check_result %}
+        <div class="dns-check-result">
+            <strong>{{ t('domain.check_heading') }}</strong>
+            <ul>
+                <li>{{ '✅ ' + t('domain.check_dns_ok') if check_result['dns_ok'] else '❌ ' + t('domain.check_dns_fail') }}</li>
+                {% if txt_value %}
+                <li>{{ '✅ ' + t('domain.check_txt_ok') if check_result['txt_ok'] else '⏳ ' + t('domain.check_txt_fail') }}</li>
+                {% endif %}
+                {% if cf_status %}
+                <li>{{ t('domain.check_ssl', status=cf_status['ssl_status'], host_status=cf_status['status']) }}</li>
+                {% endif %}
+                {% if check_result['cname_records'] %}
+                <li>CNAME: <code>{{ check_result['cname_records'] | join(', ') }}</code></li>
+                {% endif %}
+                {% if check_result['a_records'] %}
+                <li>A: <code>{{ check_result['a_records'] | join(', ') }}</code></li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if current_dom %}
+    <div class="domain-status-card">
+        <h2>{{ t('domain.dns_heading') }}</h2>
+        <p>{{ t('domain.dns_intro') }}</p>
+        <div class="table-responsive">
+            <table class="dns-table">
+                <thead>
+                    <tr>
+                        <th>{{ t('domain.dns_type') }}</th>
+                        <th>{{ t('domain.dns_name') }}</th>
+                        <th>{{ t('domain.dns_value') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>CNAME</code></td>
+                        <td><code>{{ current_dom }}</code></td>
+                        <td><code>{{ target_cname }}</code></td>
+                    </tr>
+                    {% if txt_name and txt_value %}
+                    <tr>
+                        <td><code>TXT</code></td>
+                        <td><code>{{ txt_name }}</code></td>
+                        <td><code>{{ txt_value }}</code></td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        <p class="custom-css-hint">{{ t('domain.dns_apex_note') }}</p>
+    </div>
+    {% endif %}
+
+    <div class="registrar-guide">
+        <h2>{{ t('domain.guides_heading') }}</h2>
+        <details>
+            <summary>Cloudflare DNS</summary>
+            <p>Buka DNS → Records → Add record → Type <code>CNAME</code>, Name isi subdomain atau <code>@</code> (apex), Target <code>{{ target_cname }}</code>, Proxy status: <strong>DNS only</strong> (awan abu-abu) saat verifikasi awal.</p>
+        </details>
+        <details>
+            <summary>DomaiNesia / Niagahoster / Rumahweb</summary>
+            <p>Buka menu Zone Editor / DNS Management domain kamu → Tambah record <code>CNAME</code> mengarah ke <code>{{ target_cname }}</code> (TTL default/Auto). Bila menggunakan record TXT verifikasi, tambahkan sesuai tabel di atas.</p>
+        </details>
+        <details>
+            <summary>Namecheap / Porkbun</summary>
+            <p>Masuk ke Advanced DNS / DNS Records → Tambahkan <code>CNAME Record</code> dengan Host subdomain (atau <code>ALIAS</code>/<code>ANAME</code> untuk apex domain) mengarah ke <code>{{ target_cname }}</code>.</p>
+        </details>
+    </div>
+{% endif %}
+{% endblock %}

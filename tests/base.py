@@ -10,6 +10,7 @@ os.environ.pop('RESEND_API_KEY', None)
 
 import bcrypt
 import app as qata_app_module
+from custom_domains import custom_domain_cache
 from database import get_db, init_db, ensure_user_default_pages
 
 
@@ -28,6 +29,11 @@ class QataTestCase(unittest.TestCase):
         self.app.config['RESEND_API_KEY'] = ''
         self.app.config['QATA_MAIL_FROM'] = 'Qata <noreply@qata.blog>'
         self.app.config['QATA_MAIL_REPLY_TO'] = ''
+        self._orig_subdomain_enabled = self.app.config.get('SUBDOMAIN_ENABLED', False)
+        self._orig_custom_domain_enabled = self.app.config.get('CUSTOM_DOMAIN_ENABLED', False)
+        self.app.config['SUBDOMAIN_ENABLED'] = False
+        self.app.config['CUSTOM_DOMAIN_ENABLED'] = False
+        custom_domain_cache.invalidate()
 
         self._sitemap_patcher = patch('dashboard.update_sitemap', return_value=None)
         self._sitemap_patcher.start()
@@ -38,6 +44,9 @@ class QataTestCase(unittest.TestCase):
         self.client = self.app.test_client()
 
     def tearDown(self):
+        self.app.config['SUBDOMAIN_ENABLED'] = self._orig_subdomain_enabled
+        self.app.config['CUSTOM_DOMAIN_ENABLED'] = self._orig_custom_domain_enabled
+        custom_domain_cache.invalidate()
         self._sitemap_patcher.stop()
         self._tmpdir.cleanup()
 

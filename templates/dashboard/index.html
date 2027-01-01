@@ -6,12 +6,21 @@
 <div class="dashboard-header">
     <div>
         <h1>{{ t('dash.greeting', name=current_user.display_name) }}</h1>
-        {% if is_premium_user %}
+        {% if is_platinum_user %}
+        <span class="badge badge-platinum">{{ t('dash.platinum_badge') }}</span>
+        {% elif is_premium_user %}
         <span class="badge badge-premium">{{ t('dash.premium_badge') }}</span>
         {% endif %}
     </div>
     <a href="{{ url_for('dashboard.new_post') }}" class="btn">{{ t('dash.new_post') }}</a>
 </div>
+
+{% if renewal_days_left is not none %}
+<div class="renewal-banner" role="alert">
+    <span>{{ t('dash.renewal_banner_title', tier=(user_plan_tier|capitalize), days=renewal_days_left, date=user_plan_expires_at) }}</span>
+    <a href="{{ url_for('dashboard.donasi', plan=(user_plan_tier ~ '_annual')) }}">{{ t('dash.renewal_banner_cta') }}</a>
+</div>
+{% endif %}
 
 <section class="post-list">
     <h2>{{ t('dash.my_posts') }}</h2>
@@ -122,6 +131,8 @@
             <a href="{{ url_for('dashboard.invite_codes') }}">{{ t('dash.menu_invites') }}</a>
             {% endif %}
             <span class="menu-divider">&middot;</span>
+            <a href="{{ url_for('dashboard.custom_domain') }}">{{ t('dash.menu_domain') }}</a>
+            <span class="menu-divider">&middot;</span>
             <a href="{{ url_for('dashboard.donasi') }}">{{ t('dash.menu_premium') }}</a>
         </div>
         <div class="dashboard-menu-links">
@@ -140,6 +151,10 @@
             <a href="{{ url_for('dashboard.admin_payments') }}">
                 {{ t('dash.menu_admin_payments') }}{% if pending_payments_count %} ({{ pending_payments_count }}){% endif %}
             </a>
+            <span class="menu-divider">&middot;</span>
+            <a href="{{ url_for('dashboard.admin_domains') }}">{{ t('dash.menu_admin_domains') }}</a>
+            <span class="menu-divider">&middot;</span>
+            <a href="{{ url_for('dashboard.admin_discounts') }}">{{ t('dash.menu_admin_discounts') }}</a>
             <span class="menu-divider">&middot;</span>
             <a href="{{ url_for('dashboard.admin_landing') }}">{{ t('dash.menu_admin_landing') }}</a>
             <span class="menu-divider">&middot;</span>
