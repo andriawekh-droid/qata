@@ -6,6 +6,14 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
+## 2027-01-01
+
+### Ditambahkan
+- **Pagination pada halaman Tema dashboard (`/dashboard/tema`)**: Menambahkan pembagian halaman 4 tema per halaman (`THEMES_PER_PAGE = 4`, helper `_paginate_themes()` di `dashboard.py`) beserta navigasi `.pagination` standar di `templates/dashboard/tema.html`. Halaman aktif dipertahankan saat pengguna menerapkan tema atau saat validasi custom CSS gagal, dan dilengkapi pengujian unit `test_themes_pagination` di `tests/test_custom_css.py`.
+- **Tema editorial baru **Embun** (`embun`)**: Menambahkan tema 1 kolom terpusat bergaya editorial hangat dengan bingkai latar belakang motif kotak-kotak (*gingham*) merah muda lembut 100% pure CSS, tipografi serif `Literata` & sans-serif `IBM Plex Sans`, titik aksen *berry* di sisi kiri judul blog, serta pemisah garis tipis. Terdaftar di `themes.py`, stylesheet di `static/themes/embun.css`, thumbnail galeri `.theme-thumb-embun` di `static/style.css?v=43`, terjemahan ID/EN di `i18n.py`, pembaruan versi *cache-busting* (`style.css?v=43`, `themes/*.css?v=7`) di `templates/base.html` dan `templates/landing.html`, serta pengujian unit `test_embun_theme` di `tests/test_custom_css.py`.
+
+---
+
 ## 2026-12-31
 
 ### Ditambahkan

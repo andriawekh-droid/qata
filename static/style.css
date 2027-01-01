@@ -2992,6 +2992,43 @@ td.post-actions { display: table-cell; white-space: nowrap; }
 }
 .theme-thumb-layar-penuh .thumb-line { background: #63604F; }
 
+.theme-thumb-embun {
+    background-color: #FDF6F8;
+    background-image:
+        linear-gradient(90deg, rgba(229, 152, 174, 0.32) 50%, transparent 50%),
+        linear-gradient(0deg, rgba(229, 152, 174, 0.32) 50%, transparent 50%);
+    background-size: 14px 14px;
+    padding: 8px 12px;
+    color: #2A2226;
+}
+.theme-thumb-embun .thumb-inner {
+    background: #FFFDFD;
+    border: 1px solid #EAD6DD;
+    padding: 9px 11px;
+    height: 100%;
+    box-sizing: border-box;
+}
+.theme-thumb-embun .thumb-title {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: "Literata", Georgia, serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: #2A2226;
+}
+.theme-thumb-embun .thumb-title::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #9E2A4D;
+    flex-shrink: 0;
+}
+.theme-thumb-embun .thumb-nav span { background: #9E2A4D; opacity: 0.72; height: 3px; }
+.theme-thumb-embun .thumb-rule { background: #EAD6DD; }
+.theme-thumb-embun .thumb-line { background: #87717A; opacity: 0.55; }
+
 .theme-card-body {
     padding: 0.95rem 1rem 1rem;
     display: flex;

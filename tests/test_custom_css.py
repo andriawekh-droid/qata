@@ -125,7 +125,7 @@ class TestCustomCSS(QataTestCase):
         self._create_published_post(alice_id)
         self.assertEqual(self.login('alice').status_code, 302)
 
-        gallery = self.client.get('/dashboard/tema')
+        gallery = self.client.get('/dashboard/tema?page=3')
         self.assertEqual(gallery.status_code, 200)
         gallery_html = gallery.get_data(as_text=True)
 
@@ -148,3 +148,76 @@ class TestCustomCSS(QataTestCase):
                 html = page.get_data(as_text=True)
                 self.assertIn(f'data-theme="{theme_id}"', html)
                 self.assertIn(f'themes/{theme_id}.css', html)
+
+    def test_embun_theme(self):
+        alice_id = self.create_user('alice', 'alice@example.com', display_name='Alice')
+        self._create_published_post(alice_id)
+        self.assertEqual(self.login('alice').status_code, 302)
+
+        gallery = self.client.get('/dashboard/tema?page=3')
+        self.assertEqual(gallery.status_code, 200)
+        gallery_html = gallery.get_data(as_text=True)
+        self.assertIn('theme-thumb-embun', gallery_html)
+        self.assertIn('/dashboard/tema/preview/embun', gallery_html)
+
+        preview = self.client.get('/dashboard/tema/preview/embun')
+        self.assertEqual(preview.status_code, 200)
+        preview_html = preview.get_data(as_text=True)
+        self.assertIn('data-theme="embun"', preview_html)
+        self.assertIn('themes/embun.css', preview_html)
+
+        apply_resp = self.client.post('/dashboard/tema/terapkan', data={'theme': 'embun'}, follow_redirects=False)
+        self.assertEqual(apply_resp.status_code, 302)
+
+        for path in ('/alice', '/alice/tulisan', '/alice/tulisan-pertama'):
+            page = self.client.get(path)
+            self.assertEqual(page.status_code, 200)
+            html = page.get_data(as_text=True)
+            self.assertIn('data-theme="embun"', html)
+            self.assertIn('themes/embun.css', html)
+
+    def test_themes_pagination(self):
+        self.create_user('alice', 'alice@example.com', display_name='Alice')
+        self.assertEqual(self.login('alice').status_code, 302)
+
+        # Halaman 1: light, dark, sepia, forest
+        page1 = self.client.get('/dashboard/tema')
+        self.assertEqual(page1.status_code, 200)
+        html1 = page1.get_data(as_text=True)
+        for tid in ('light', 'dark', 'sepia', 'forest'):
+            self.assertIn(f'theme-thumb-{tid}', html1)
+        self.assertNotIn('theme-thumb-koran', html1)
+        self.assertNotIn('theme-thumb-embun', html1)
+        self.assertIn('/dashboard/tema?page=2', html1)
+
+        # Halaman 2: koran, murni, poster, mesin-tik
+        page2 = self.client.get('/dashboard/tema?page=2')
+        self.assertEqual(page2.status_code, 200)
+        html2 = page2.get_data(as_text=True)
+        for tid in ('koran', 'murni', 'poster', 'mesin-tik'):
+            self.assertIn(f'theme-thumb-{tid}', html2)
+        self.assertIn('/dashboard/tema?page=1', html2)
+        self.assertIn('/dashboard/tema?page=3', html2)
+
+        # Halaman 3: klasik, layar-penuh, embun
+        page3 = self.client.get('/dashboard/tema?page=3')
+        self.assertEqual(page3.status_code, 200)
+        html3 = page3.get_data(as_text=True)
+        for tid in ('klasik', 'layar-penuh', 'embun'):
+            self.assertIn(f'theme-thumb-{tid}', html3)
+        self.assertNotIn('theme-thumb-light', html3)
+
+        # Parameter di luar batas di-clamp ke halaman valid
+        for bad_q, expected_tid in (('0', 'light'), ('abc', 'light'), ('99', 'embun')):
+            resp = self.client.get(f'/dashboard/tema?page={bad_q}')
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn(f'theme-thumb-{expected_tid}', resp.get_data(as_text=True))
+
+        # Terapkan tema dari halaman 3 tetap mengarahkan kembali ke halaman 3
+        apply_resp = self.client.post(
+            '/dashboard/tema/terapkan',
+            data={'theme': 'embun', 'page': '3'},
+            follow_redirects=False,
+        )
+        self.assertEqual(apply_resp.status_code, 302)
+        self.assertIn('/dashboard/tema?page=3', apply_resp.headers.get('Location', ''))

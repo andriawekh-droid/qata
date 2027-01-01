@@ -1534,14 +1534,35 @@ def admin_review_payment(payment_id):
     return redirect(url_for('dashboard.admin_payments', status=current_filter))
 
 
+THEMES_PER_PAGE = 4
+
+
+def _paginate_themes(raw_page):
+    total_pages = max(1, (len(THEMES) + THEMES_PER_PAGE - 1) // THEMES_PER_PAGE)
+    if raw_page is None or raw_page < 1:
+        page = 1
+    elif raw_page > total_pages:
+        page = total_pages
+    else:
+        page = raw_page
+    start = (page - 1) * THEMES_PER_PAGE
+    end = start + THEMES_PER_PAGE
+    return THEMES[start:end], page, total_pages
+
+
 @dashboard_bp.route('/tema')
 @login_required
 def themes():
     active_theme = resolve_theme(getattr(current_user, 'theme_preference', 'light'))
     custom_css = getattr(current_user, 'custom_css', '') or ''
+    paginated_themes, page, total_pages = _paginate_themes(
+        request.args.get('page', 1, type=int)
+    )
     return render_template(
         'dashboard/tema.html',
-        themes=THEMES,
+        themes=paginated_themes,
+        page=page,
+        total_pages=total_pages,
         active_theme=active_theme,
         custom_css=custom_css,
         max_css_kb=MAX_CUSTOM_CSS_BYTES // 1024,
@@ -1555,10 +1576,15 @@ def save_custom_css():
     cleaned_css, err_key = validate_custom_css(raw_css)
     if err_key:
         active_theme = resolve_theme(getattr(current_user, 'theme_preference', 'light'))
+        paginated_themes, page, total_pages = _paginate_themes(
+            request.form.get('page', 1, type=int)
+        )
         flash(t(err_key, max_kb=MAX_CUSTOM_CSS_BYTES // 1024), 'error')
         return render_template(
             'dashboard/tema.html',
-            themes=THEMES,
+            themes=paginated_themes,
+            page=page,
+            total_pages=total_pages,
             active_theme=active_theme,
             custom_css=raw_css,
             max_css_kb=MAX_CUSTOM_CSS_BYTES // 1024,
@@ -1601,9 +1627,15 @@ def reset_theme():
 @login_required
 def apply_theme():
     selected = request.form.get('theme', '').strip()
+    page = request.form.get('page', 1, type=int)
+    redirect_url = (
+        url_for('dashboard.themes', page=page)
+        if page and page > 1
+        else url_for('dashboard.themes')
+    )
     if selected not in VALID_THEMES:
         flash(t('profile.err_theme_invalid'), 'error')
-        return redirect(url_for('dashboard.themes'))
+        return redirect(redirect_url)
 
     db = get_db()
     db.execute(
@@ -1613,7 +1645,7 @@ def apply_theme():
     db.commit()
     theme_info = get_theme(selected)
     flash(t('themes.msg_applied', name=t(theme_info['name_key'])), 'sukses')
-    return redirect(url_for('dashboard.themes'))
+    return redirect(redirect_url)
 
 
 @dashboard_bp.route('/tema/preview/<theme_id>')

@@ -1,0 +1,469 @@
+/* ==========================================================================
+   Qata Theme: Embun (Soft Pink Gingham Frame, Single-Column Editorial)
+   - 100% pure CSS gingham pattern via two overlapping linear gradients
+   - Centered reading sheet framed by soft pink checks on all viewports
+   ========================================================================== */
+
+[data-theme="embun"] {
+    --font-serif: "Literata", Georgia, "Times New Roman", serif;
+    --font-sans: "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --embun-gingham-base: #FDF6F8;
+    --embun-gingham-ink: rgba(229, 152, 174, 0.24);
+    --embun-gingham-size: 42px;
+
+    --paper: #FFFDFD;
+    --paper-raised: #FBF2F5;
+    --shell: #F6E7EC;
+    --ink: #2A2226;
+    --ink-soft: #5E4D54;
+    --ink-faint: #87717A;
+    --line: #EAD6DD;
+    --accent: #9E2A4D;
+    --accent-hover: #751A36;
+    --accent-soft: #C97A92;
+    --accent-wash: #FBEAF0;
+    --focus: #9E2A4D;
+    color-scheme: light;
+
+    --text-primary: var(--ink);
+    --text-secondary: var(--ink-soft);
+    --text-muted: var(--ink-faint);
+    --text-faint: var(--ink-faint);
+    --text-hover: var(--ink);
+    --link-hover: var(--accent-hover);
+    --bg-primary: var(--paper);
+    --bg-soft: var(--paper-raised);
+    --bg-soft-2: var(--shell);
+    --border-color: var(--line);
+    --border-input: var(--line);
+}
+
+html[data-theme="embun"] {
+    background-color: var(--embun-gingham-base);
+    background-image:
+        linear-gradient(90deg, var(--embun-gingham-ink) 50%, transparent 50%),
+        linear-gradient(0deg, var(--embun-gingham-ink) 50%, transparent 50%);
+    background-size: var(--embun-gingham-size) var(--embun-gingham-size);
+    background-attachment: fixed;
+}
+
+[data-theme="embun"] ::selection {
+    background: #F4CFD9;
+    color: var(--ink);
+}
+
+[data-theme="embun"] body {
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-serif);
+    font-size: 16.5px;
+    line-height: 1.75;
+    min-height: 100dvh;
+}
+
+[data-theme="embun"] .container {
+    max-width: 740px;
+    width: calc(100% - 48px);
+    min-height: calc(100dvh - 48px);
+    margin: 24px auto;
+    padding: 52px 56px 40px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: none;
+}
+
+[data-theme="embun"] body:has(.theme-preview-bar) .container {
+    min-height: calc(100dvh - 96px);
+    margin-top: 20px;
+}
+
+[data-theme="embun"] h1,
+[data-theme="embun"] h2,
+[data-theme="embun"] h3,
+[data-theme="embun"] .serif {
+    font-family: var(--font-serif);
+    color: var(--ink);
+    letter-spacing: -0.02em;
+}
+
+[data-theme="embun"] a {
+    color: var(--accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: color 0.18s ease, text-decoration-color 0.18s ease;
+}
+
+[data-theme="embun"] a:hover {
+    color: var(--accent-hover);
+}
+
+/* ==================== MASTHEAD & NAV ==================== */
+[data-theme="embun"] .profile-block {
+    margin-bottom: 2.25rem;
+}
+
+[data-theme="embun"] .profile-block h1 {
+    font-size: clamp(2rem, 4.5vw, 2.65rem);
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    margin: 0;
+}
+
+[data-theme="embun"] .profile-block h1 a {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+[data-theme="embun"] .profile-block h1 a::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+}
+
+[data-theme="embun"] .profile-block h1 a:hover {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+[data-theme="embun"] .profile-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    margin-top: 18px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+}
+
+[data-theme="embun"] .profile-nav a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    font-weight: 400;
+}
+
+[data-theme="embun"] .profile-nav a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+[data-theme="embun"] .profile-nav a.current {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+[data-theme="embun"] .profile-nav .rss-link {
+    margin-left: auto;
+    color: var(--ink-faint);
+}
+
+[data-theme="embun"] .profile-nav + p,
+[data-theme="embun"] .profile-nav + .blog-landing-content {
+    margin-top: 24px;
+    font-family: var(--font-serif);
+    font-size: 16.5px;
+    line-height: 1.75;
+    color: var(--ink-soft);
+}
+
+[data-theme="embun"] .profile-nav + p a,
+[data-theme="embun"] .profile-nav + .blog-landing-content a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: rgba(158, 42, 77, 0.4);
+    text-underline-offset: 4px;
+}
+
+[data-theme="embun"] .profile-nav + p a:hover,
+[data-theme="embun"] .profile-nav + .blog-landing-content a:hover {
+    color: var(--accent-hover);
+    text-decoration-color: var(--accent-hover);
+}
+
+/* ==================== SECTION LABEL & POST LIST ==================== */
+[data-theme="embun"] .section-label {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-faint);
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 4px;
+}
+
+[data-theme="embun"] .post-row,
+[data-theme="embun"] .post-item {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+[data-theme="embun"] .post-row:last-child,
+[data-theme="embun"] .post-item:last-child {
+    border-bottom: none;
+}
+
+[data-theme="embun"] .post-row h3,
+[data-theme="embun"] .post-item h3 {
+    font-family: var(--font-serif);
+    font-size: 19.5px;
+    font-weight: 500;
+    line-height: 1.38;
+    letter-spacing: -0.01em;
+    margin: 0 0 6px;
+}
+
+[data-theme="embun"] .post-row h3 a,
+[data-theme="embun"] .post-item h3 a {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+[data-theme="embun"] .post-row h3 a:hover,
+[data-theme="embun"] .post-item h3 a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: rgba(158, 42, 77, 0.45);
+    text-underline-offset: 4px;
+}
+
+[data-theme="embun"] .meta,
+[data-theme="embun"] .post-meta,
+[data-theme="embun"] .archive-meta {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    color: var(--ink-faint);
+}
+
+/* ==================== ARTICLE / POST PAGE ==================== */
+[data-theme="embun"] .back-link {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--ink-soft);
+    text-decoration: none;
+}
+
+[data-theme="embun"] .back-link:hover {
+    color: var(--accent);
+}
+
+[data-theme="embun"] .post-header {
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+}
+
+[data-theme="embun"] .post-header h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.75rem, 4vw, 2.25rem);
+    font-weight: 500;
+    line-height: 1.24;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+}
+
+[data-theme="embun"] .post-content,
+[data-theme="embun"] .article-body {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    line-height: 1.78;
+    color: var(--ink);
+}
+
+[data-theme="embun"] .post-content h2,
+[data-theme="embun"] .article-body h2 {
+    font-weight: 600;
+    margin-top: 2rem;
+}
+
+[data-theme="embun"] .post-content h3,
+[data-theme="embun"] .article-body h3 {
+    font-weight: 600;
+    margin-top: 1.6rem;
+}
+
+[data-theme="embun"] .post-content a,
+[data-theme="embun"] .article-body a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: rgba(158, 42, 77, 0.42);
+    text-underline-offset: 4px;
+}
+
+[data-theme="embun"] .post-content a:hover,
+[data-theme="embun"] .article-body a:hover {
+    color: var(--accent-hover);
+    text-decoration-color: var(--accent-hover);
+}
+
+[data-theme="embun"] .post-content blockquote,
+[data-theme="embun"] .article-body blockquote {
+    border-left: 2px solid var(--accent-soft);
+    background: var(--paper-raised);
+    color: var(--ink-soft);
+    font-style: italic;
+    padding: 0.85rem 1.2rem;
+    border-radius: 0;
+}
+
+[data-theme="embun"] .post-content blockquote p:last-child,
+[data-theme="embun"] .article-body blockquote p:last-child {
+    margin-bottom: 0;
+}
+
+[data-theme="embun"] .post-content code,
+[data-theme="embun"] .post-content pre,
+[data-theme="embun"] .article-body code,
+[data-theme="embun"] .article-body pre {
+    font-family: var(--font-mono);
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 0;
+}
+
+[data-theme="embun"] .post-content pre,
+[data-theme="embun"] .article-body pre {
+    padding: 0.9rem 1.1rem;
+}
+
+[data-theme="embun"] .post-content pre code,
+[data-theme="embun"] .article-body pre code {
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+[data-theme="embun"] .post-content hr,
+[data-theme="embun"] .article-body hr {
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: 2rem 0;
+}
+
+/* ==================== ARCHIVE ==================== */
+[data-theme="embun"] .archive-year-title {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+}
+
+[data-theme="embun"] .archive-item {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+[data-theme="embun"] .archive-item:last-child {
+    border-bottom: none;
+}
+
+[data-theme="embun"] .archive-item a {
+    font-family: var(--font-serif);
+    font-size: 17.5px;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+[data-theme="embun"] .archive-item a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: rgba(158, 42, 77, 0.45);
+    text-underline-offset: 4px;
+}
+
+/* ==================== INTERACTION CONTROLS ==================== */
+[data-theme="embun"] .like-btn,
+[data-theme="embun"] .share-btn,
+[data-theme="embun"] .pagination a.btn-page {
+    background: var(--paper);
+    border-color: var(--line);
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+}
+
+[data-theme="embun"] .like-btn:hover,
+[data-theme="embun"] .share-btn:hover,
+[data-theme="embun"] .pagination a.btn-page:hover {
+    background: var(--accent-wash);
+    border-color: var(--accent-soft);
+    color: var(--accent);
+}
+
+[data-theme="embun"] .like-btn.liked {
+    background: var(--accent-wash);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+[data-theme="embun"] .post-feedback-box,
+[data-theme="embun"] .letterbird-contact-card {
+    background: var(--paper-raised);
+    border-color: var(--line);
+}
+
+/* ==================== FOOTER ==================== */
+[data-theme="embun"] .footer {
+    margin-top: 48px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    color: var(--ink-faint);
+}
+
+[data-theme="embun"] .footer a {
+    color: var(--ink-soft);
+    text-decoration: underline;
+    text-decoration-color: rgba(158, 42, 77, 0.3);
+    text-underline-offset: 3px;
+}
+
+[data-theme="embun"] .footer a:hover {
+    color: var(--accent);
+    text-decoration-color: var(--accent);
+}
+
+[data-theme="embun"] .lang-link.active {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+/* ==================== RESPONSIVE MOBILE ==================== */
+@media (max-width: 560px) {
+    [data-theme="embun"] {
+        --embun-gingham-size: 24px;
+    }
+
+    [data-theme="embun"] .container {
+        width: calc(100% - 20px);
+        min-height: calc(100dvh - 20px);
+        margin: 10px auto;
+        padding: 28px 20px 26px;
+    }
+
+    [data-theme="embun"] body:has(.theme-preview-bar) .container {
+        min-height: calc(100dvh - 68px);
+        margin-top: 10px;
+    }
+
+    [data-theme="embun"] .profile-nav .rss-link {
+        margin-left: 0;
+    }
+}

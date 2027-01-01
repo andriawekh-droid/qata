@@ -54,6 +54,7 @@
                    class="btn btn-secondary btn-sm">{{ t('themes.btn_preview') }}</a>
                 <form method="POST" action="{{ url_for('dashboard.apply_theme') }}" class="theme-apply-form">
                     <input type="hidden" name="theme" value="{{ theme['id'] }}">
+                    <input type="hidden" name="page" value="{{ page }}">
                     <button type="submit"
                             class="btn btn-sm {% if is_active %}btn-secondary{% endif %}"
                             {% if is_active %}disabled{% endif %}>
@@ -66,6 +67,24 @@
     {% endfor %}
 </div>
 
+{% if total_pages > 1 %}
+<div class="pagination">
+    {% if page > 1 %}
+        <a href="{{ url_for('dashboard.themes', page=page-1) }}" class="btn-page">{{ t('pagination.prev') }}</a>
+    {% else %}
+        <span class="btn-page disabled">{{ t('pagination.prev') }}</span>
+    {% endif %}
+
+    <span class="page-info">{{ t('pagination.info', page=page, total=total_pages) }}</span>
+
+    {% if page < total_pages %}
+        <a href="{{ url_for('dashboard.themes', page=page+1) }}" class="btn-page">{{ t('pagination.next') }}</a>
+    {% else %}
+        <span class="btn-page disabled">{{ t('pagination.next') }}</span>
+    {% endif %}
+</div>
+{% endif %}
+
 <section class="custom-css-section" id="custom-css">
     <div class="custom-css-header">
         <h2>{{ t('themes.css_heading') }}</h2>
@@ -76,6 +95,7 @@
     </div>
 
     <form method="POST" action="{{ url_for('dashboard.save_custom_css') }}" class="custom-css-form">
+        <input type="hidden" name="page" value="{{ page }}">
         <label for="custom_css" class="custom-css-label">{{ t('themes.css_label') }}</label>
         <textarea id="custom_css"
                   name="custom_css"

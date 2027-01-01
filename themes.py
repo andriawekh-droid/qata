@@ -81,6 +81,13 @@ THEMES = [
         'desc_key': 'theme.layar-penuh.desc',
         'css_file': 'themes/layar-penuh.css',
     },
+    {
+        'id': 'embun',
+        'category': 'editorial',
+        'name_key': 'theme.embun.name',
+        'desc_key': 'theme.embun.desc',
+        'css_file': 'themes/embun.css',
+    },
 ]
 
 VALID_THEMES = tuple(item['id'] for item in THEMES)
