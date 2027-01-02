@@ -8,10 +8,10 @@ Platform blogging minimalis berbasis teks — [qata.blog](https://qata.blog)
 
 | Dokumen | Deskripsi |
 |---|---|
-| [Dokumentasi Teknis](./qata-dokumentasi-teknis.md) | Arsitektur sistem, stack teknologi, struktur database, deployment, dan catatan keamanan |
-| [Panduan Pengguna](./qata-panduan-pengguna.md) | Cara menggunakan platform: registrasi, menulis postingan, dashboard, Pages, RSS, dan FAQ |
+| [Dokumentasi Teknis](./qata-dokumentasi-teknis.md) | Arsitektur sistem, stack teknologi, struktur database, keamanan, Custom Domain, deployment, dan cron pengingat |
+| [Panduan Pengguna](./qata-panduan-pengguna.md) | Cara menggunakan platform: pendaftaran, menulis & impor/ekspor Markdown, tema & CSS kustom, analitik, Pages, RSS, paket Premium/Platinum, Custom Domain, dan FAQ |
 | [Riwayat Perubahan (Changelog)](./CHANGELOG.md) | Sejarah perubahan fitur, perbaikan bug, dan pembaruan Qata dari awal hingga terbaru |
 
 ---
 
-*Terakhir diperbarui: Desember 2026*
+*Terakhir diperbarui: Januari 2027*

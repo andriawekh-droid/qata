@@ -6,17 +6,21 @@ Dokumen ini mencatat riwayat pengembangan, perbaikan, dan perubahan fitur pada *
 
 ---
 
-## 2027-01-01
+## 2027-01-02
 
-### Ditambahkan
-- **Pagination pada halaman Tema dashboard (`/dashboard/tema`)**: Menambahkan pembagian halaman 4 tema per halaman (`THEMES_PER_PAGE = 4`, helper `_paginate_themes()` di `dashboard.py`) beserta navigasi `.pagination` standar di `templates/dashboard/tema.html`. Halaman aktif dipertahankan saat pengguna menerapkan tema atau saat validasi custom CSS gagal, dan dilengkapi pengujian unit `test_themes_pagination` di `tests/test_custom_css.py`.
-- **Tema editorial baru **Embun** (`embun`)**: Menambahkan tema 1 kolom terpusat bergaya editorial hangat dengan bingkai latar belakang motif kotak-kotak (*gingham*) merah muda lembut 100% pure CSS, tipografi serif `Literata` & sans-serif `IBM Plex Sans`, titik aksen *berry* di sisi kiri judul blog, serta pemisah garis tipis. Terdaftar di `themes.py`, stylesheet di `static/themes/embun.css`, thumbnail galeri `.theme-thumb-embun` di `static/style.css?v=43`, terjemahan ID/EN di `i18n.py`, pembaruan versi *cache-busting* (`style.css?v=43`, `themes/*.css?v=7`) di `templates/base.html` dan `templates/landing.html`, serta pengujian unit `test_embun_theme` di `tests/test_custom_css.py`.
+### Diubah
+- **Pembaruan dokumentasi publik di folder `doc/`**: Menyelaraskan `doc/README.md`, `doc/qata-dokumentasi-teknis.md`, dan `doc/qata-panduan-pengguna.md` dengan kondisi Qata terkini (mode pendaftaran dinamis, sesi 30 hari & reset password Resend, 11 tema & CSS kustom, impor/ekspor Markdown, SQLite FTS5, analitik privasi-utama, penghapusan blok Tulisan Populer di `/` & beranda blog, dwibahasa ID/EN, keamanan CSP *nonce*, serta rangkaian unit test).
+
+### Dihapus
+- **Dokumen rencana `doc/rencana-custom-domain.md`**: Menghapus dokumen perencanaan implementasi custom domain karena seluruh fasenya telah selesai diimplementasikan, sekaligus menghapus baris whitelist `!doc/rencana-custom-domain.md` di `.gitignore`.
 
 ---
 
 ## 2027-01-01
 
 ### Ditambahkan
+- **Pagination pada halaman Tema dashboard (`/dashboard/tema`)**: Menambahkan pembagian halaman 4 tema per halaman (`THEMES_PER_PAGE = 4`, helper `_paginate_themes()` di `dashboard.py`) beserta navigasi `.pagination` standar di `templates/dashboard/tema.html`. Halaman aktif dipertahankan saat pengguna menerapkan tema atau saat validasi custom CSS gagal, dan dilengkapi pengujian unit `test_themes_pagination` di `tests/test_custom_css.py`.
+- **Tema editorial baru **Embun** (`embun`)**: Menambahkan tema 1 kolom terpusat bergaya editorial hangat dengan bingkai latar belakang motif kotak-kotak (*gingham*) merah muda lembut 100% pure CSS, tipografi serif `Literata` & sans-serif `IBM Plex Sans`, titik aksen *berry* di sisi kiri judul blog, serta pemisah garis tipis. Terdaftar di `themes.py`, stylesheet di `static/themes/embun.css`, thumbnail galeri `.theme-thumb-embun` di `static/style.css?v=43`, terjemahan ID/EN di `i18n.py`, pembaruan versi *cache-busting* (`style.css?v=43`, `themes/*.css?v=7`) di `templates/base.html` dan `templates/landing.html`, serta pengujian unit `test_embun_theme` di `tests/test_custom_css.py`.
 - **Fase 3 Custom Domain — cron pengingat, auto-expire, & pembersihan Cloudflare (`scripts/check_renewals.py`, `mailer.py`, `database.py`)**: Menambahkan kolom pelacak `plan_reminder_stage` pada `users` (di-reset saat perpanjangan diverifikasi admin), fungsi email pengingat `send_renewal_reminder_email()` (ID & EN), serta skrip cron harian `scripts/check_renewals.py` (dukungan `--dry-run`, `--date`, `--db`) untuk pengingat idempoten **H-30 / H-7 / H-1**, auto-expire ke paket Gratis saat jatuh tempo (mempertahankan `custom_domain_cf_id` sementara), dan penghapusan custom hostname Cloudflare pada **H+30**. Seluruh rangkaian 39 unit test di `tests/` lulus.
 - **Fase 2 Custom Domain — katalog 4 paket, kode diskon, UI domain, & panel Admin (`plans.py`, `templates/dashboard/domain.html`, `templates/dashboard/admin_domain.html`, `templates/dashboard/admin_diskon.html`)**: Menambahkan katalog 4 paket (**Premium Tahunan** Rp 50rb/\$5, **Premium Sekali Bayar** Rp 250rb/\$25, **Platinum Tahunan** Rp 100rb/\$10, **Platinum Sekali Bayar** Rp 500rb/\$50) lengkap dengan perhitungan kredit pro-rata upgrade Tahunan → Tahunan (+365 hari) dan tanpa potongan pro-rata menuju Sekali Bayar, endpoint `POST /dashboard/donasi/cek-diskon`, halaman pengaturan `/dashboard/domain` dengan panduan setup DNS per registrar & tombol **Cek Propagasi DNS & SSL**, serta panel Admin `/dashboard/admin/domain` dan `/dashboard/admin/diskon`.
 - **Fase 1 Custom Domain & skema paket (`custom_domains.py`, `tests/test_custom_domain.py`)**: Menambahkan modul helper validasi & normalisasi hostname custom domain, pengecekan kelayakan paket (`plan_tier`/`plan_expires_at`), *in-memory cache* TTL 60 detik untuk middleware, klien API Cloudflare for SaaS (tambah/cek/hapus hostname), serta pengecekan propagasi DNS via Cloudflare DoH (`CNAME`/`A`/`TXT`), lengkap dengan suite unit test dasar (`tests/test_custom_domain.py`).

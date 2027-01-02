@@ -1,6 +1,6 @@
 # Panduan Pengguna — Platform Qata
 
-> qata.blog | Panduan ini ditujukan untuk pengguna terdaftar platform Qata.
+> qata.blog | Panduan ini ditujukan untuk pengguna platform Qata.
 
 ---
 
@@ -12,30 +12,31 @@ Qata adalah platform blogging minimalis yang fokus pada tulisan. Tanpa iklan, ta
 
 ## 1. Cara Bergabung
 
-Qata bersifat **invite-only**. Kamu hanya bisa mendaftar jika memiliki **kode undangan** yang diberikan oleh pengelola platform.
+Mode pendaftaran Qata dapat diatur oleh pengelola menjadi **Terbuka** (*Open*), **Hanya Undangan** (*Invite Only*), atau **Ditutup** (*Closed*). Jika mode *Hanya Undangan* sedang aktif, kamu memerlukan **kode undangan** sekali pakai dari pengelola atau pengguna lain.
 
 ### Langkah Registrasi
 1. Buka `qata.blog`
-2. Klik **Daftar** / Register
-3. Masukkan kode undangan yang kamu terima
-4. Isi username dan password
+2. Klik **Daftar** / *Register*
+3. Isi username, email, dan password (serta kode undangan bila diwajibkan)
+4. Selesaikan verifikasi keamanan (**Cloudflare Turnstile**) dan centang persetujuan **Ketentuan Layanan & Kebijakan Privasi**
 5. Akun kamu langsung aktif
 
-> ⚠️ Kode undangan hanya bisa digunakan **satu kali**. Setelah dipakai, kode tidak bisa digunakan lagi.
+> Kode undangan hanya bisa digunakan **satu kali**. Setelah dipakai, kode tidak bisa digunakan lagi.
 
 ---
 
-## 2. Login & Logout
+## 2. Login, Logout, & Password
 
-- Buka `qata.blog` dan klik **Masuk**
-- Masukkan username dan password
-- Untuk keluar, klik nama akun atau tombol **Logout** di navigasi
+- Buka `qata.blog` dan klik **Masuk** (sesi login bertahan hingga **30 hari** selama aktif digunakan)
+- **Lupa Password:** Jika lupa kata sandi, klik **Lupa password?** di halaman masuk untuk menerima tautan reset password via email (berlaku 60 menit dan hanya sekali pakai)
+- **Ganti Password:** Pengguna yang sudah masuk dapat mengganti kata sandi kapan saja melalui menu dashboard
+- Untuk keluar, klik tombol **Keluar / Logout** di dashboard
 
 ---
 
-## 3. Menulis Postingan
+## 3. Menulis & Mengelola Postingan
 
-Qata menggunakan **Markdown** untuk memformat tulisan. Kamu tidak perlu tahu semua sintaksnya — berikut yang paling sering dipakai:
+Qata menggunakan **Markdown** untuk memformat tulisan. Berikut sintaks yang paling sering dipakai:
 
 ### Panduan Cepat Markdown
 
@@ -50,20 +51,27 @@ Qata menggunakan **Markdown** untuk memformat tulisan. Kamu tidak perlu tahu sem
 | > Kutipan | `> teks kutipan` |
 | Garis pemisah | `---` |
 
+Tabel Markdown juga didukung penuh dan otomatis menjadi responsif (dapat digulir horizontal) di layar kecil.
+
 ### Membuat Postingan Baru
 1. Masuk ke **Dashboard**
-2. Klik **Tulis Postingan Baru** (atau tombol serupa)
-3. Isi **judul** dan **konten** (dalam format Markdown)
-4. Klik **Publikasikan**
+2. Klik **Tulis Postingan Baru**
+3. Isi **judul** dan **konten** dalam format Markdown
+4. Gunakan tombol **Simpan Draf** untuk menyimpan tanpa menerbitkan, atau **Pratinjau** untuk melihat hasil sebelum tayang
+5. Klik **Publikasikan** saat siap tayang (waktu terbit `published_at` dicatat saat pertama kali dipublikasikan)
 
 Setelah diterbitkan, postinganmu bisa diakses di:
 ```
 qata.blog/usernamemu/judul-postingan
 ```
+(atau melalui subdomain `usernamemu.qata.blog/judul-postingan` / custom domain aktif).
+
+### Unggah Gambar & Impor/Ekspor Markdown
+- **Unggah Gambar WebP:** Akun **Premium**, **Platinum**, atau akun yang diberi izin admin dapat menyisipkan gambar langsung di editor. Gambar otomatis dikecilkan dan dikompresi ke format WebP.
+- **Impor & Ekspor Markdown (`/dashboard/impor-ekspor`):** Unggah 1 file `.md`/`.markdown` atau arsip `.zip` (hingga 100 file) dengan frontmatter YAML, maupun ekspor seluruh tulisanmu ke dalam satu arsip `.zip`.
 
 ### Mengedit atau Menghapus Postingan
-- Buka **Dashboard**
-- Pilih postingan yang ingin diubah
+- Buka **Dashboard** (gunakan kotak pencarian bila tulisanmu sudah banyak)
 - Klik **Edit** untuk mengubah atau **Hapus** untuk menghapus
 
 ---
@@ -72,10 +80,14 @@ qata.blog/usernamemu/judul-postingan
 
 Dashboard adalah pusat kendali akunmu. Di sini kamu bisa:
 
-- Melihat semua postinganmu
-- Memantau **jumlah tampilan** dan **jumlah suka** per postingan
-- Membuat, mengedit, dan menghapus postingan
-- Mengakses pengaturan halaman statis
+- Mengelola, mencari, mempratinjau, dan menghapus postingan (draf maupun terbit)
+- Mengatur **Halaman Statis** (*Landing*, *About*, dan *Custom*)
+- Mengganti **Tema & CSS Kustom** (`/dashboard/tema`): pilih dari **11 tema** (4 tema standar + 7 tema editorial pure CSS) dengan pratinjau langsung, atur **CSS Kustom** (maks. 25 KB), atau klik **Reset ke Tema Bawaan**
+- Memantau **Statistik** blog (`/dashboard/statistik`)
+- Melakukan **Impor & Ekspor** tulisan Markdown (`/dashboard/impor-ekspor`)
+- Mengatur **Profil** (nama tampilan, bio, tautan situs, Twitter/X, Instagram, **Threads**, **Letterbird**) dan pengalih bahasa **ID / EN**
+- Menghubungkan **Custom Domain** (`/dashboard/domain`, khusus paket Platinum)
+- Mengelola langganan & donasi di **Premium & Donasi** (`/dashboard/donasi`)
 
 ---
 
@@ -85,7 +97,7 @@ Setiap pengguna memiliki hingga **3 halaman statis** yang bisa dikustomisasi:
 
 | Halaman | Fungsi |
 |---|---|
-| **Landing** | Halaman utama profilmu di Qata |
+| **Landing** | Pengantar utama yang tampil di bawah navigasi beranda blogmu |
 | **About** | Halaman perkenalan/tentang dirimu |
 | **Custom** | Halaman bebas tambahan (portofolio, kontak, dll.) |
 
@@ -93,68 +105,68 @@ Semua halaman menggunakan format **Markdown**, sama seperti postingan biasa.
 
 ---
 
-## 6. Statistik Postingan
+## 6. Statistik Blog
 
-Setiap postingan memiliki dua statistik:
-- 👁 **Tampilan** — berapa kali postingan dibuka
-- ❤️ **Suka** — berapa kali pembaca menekan tombol suka
+Buka **Dashboard → Statistik** (`/dashboard/statistik`) untuk memantau performa blog tanpa pelacak pihak ketiga:
+- **Semua pengguna:** ringkasan kunjungan (dengan indikator perbandingan periode), jumlah suka per periode & total, ringkasan menulis (terbit, draf, total kata, rata-rata waktu baca), grafik tren harian, serta daftar halaman/tulisan terpopuler.
+- **Paket Premium / Platinum & Admin:** tambahan rincian **sumber klik**, **negara pengunjung**, **perangkat**, serta fitur **Ekspor CSV**.
 
-Statistik ini bisa dilihat di Dashboard.
-
----
-
-## 7. RSS Feed
-
-Qata menyediakan **RSS Feed** untuk setiap pengguna, sehingga pembaca bisa berlangganan postinganmu via aplikasi RSS reader.
-
-URL feed-mu:
-```
-qata.blog/usernamemu/rss
-```
-
-Browser modern biasanya mendeteksi feed ini secara otomatis.
+> Kunjungan dari pengguna yang sedang login dan bot otomatis diabaikan agar statistik tetap akurat.
 
 ---
 
-## 8. Halaman Arsip
+## 7. RSS Feed, Like, & Berbagi
 
-Kamu bisa melihat seluruh riwayat postinganmu yang dikelompokkan per tahun di halaman **Arsip**.
+- **RSS Feed:** Tersedia otomatis untuk setiap penulis di `qata.blog/usernamemu/rss` agar pembaca bisa berlangganan lewat RSS reader.
+- **Like Tanpa Akun:** Pembaca dapat menyukai tulisanmu tanpa harus login (duplikasi dicegah secara privat dengan hash IP lokal).
+- **Tombol Bagikan:** Setiap artikel menyediakan tombol bagikan ke X, Facebook, WhatsApp, Salin Tautan, dan *Web Share API*.
 
 ---
 
-## 9. Homepage Platform
+## 8. Halaman Tulisan (Arsip & Pencarian)
 
-Halaman utama `qata.blog` menampilkan:
-- **Terbaru** — 5 postingan terbaru dari seluruh pengguna
-- **Populer** — 5 postingan dengan jumlah suka terbanyak
+Seluruh riwayat postinganmu dapat dilihat dan dicari di halaman **Tulisan** (`qata.blog/usernamemu/tulisan`), dilengkapi paginasi **20 tulisan per halaman**.
+
+---
+
+## 9. Homepage Platform & Halaman Jelajahi
+
+- **Halaman utama (`qata.blog`):** menampilkan daftar tulisan **Terbaru** dari komunitas.
+- **Halaman Jelajahi (`/jelajahi`):** tempat menemukan tulisan publik dengan filter **Acak**, **Terbaru**, **Populer**, serta **pencarian teks penuh**.
 
 ---
 
 ## 10. Tips Menulis di Qata
 
 - Gunakan **judul yang jelas** — judul akan menjadi bagian dari URL postinganmu
-- Manfaatkan **Markdown** untuk memformat tulisan agar lebih mudah dibaca
-- Isi halaman **About** agar pembaca bisa mengenalmu
-- Postingan yang konsisten cenderung lebih banyak mendapat tampilan dari halaman Populer
+- Manfaatkan **Markdown** (termasuk subjudul dan tabel) agar tulisan nyaman dibaca
+- Lengkapi halaman **About** dan tautan **Threads / Letterbird** agar pembaca mengenalmu
+- Bagikan tautan tulisan atau RSS feed-mu; tulisan terbit yang konsisten juga mudah ditemukan melalui halaman **Jelajahi**
 
 ---
 
 ## 11. Pertanyaan Umum (FAQ)
 
 **Apakah postinganku bisa dilihat orang lain?**
-Ya. Semua postingan yang diterbitkan bersifat publik dan bisa diakses siapa saja melalui URL-nya.
+Ya. Semua postingan berstatus **terbit** bersifat publik dan bisa diakses siapa saja melalui URL-nya. Postingan berstatus **draf** hanya bisa dilihat olehmu.
 
 **Bisakah saya mengubah username?**
 Fitur ini belum tersedia. Hubungi pengelola platform jika ada kebutuhan mendesak.
 
-**Bagaimana cara mendapatkan kode undangan?**
-Kode undangan diberikan langsung oleh pengelola/admin platform.
+**Apakah saya harus punya kode undangan untuk mendaftar?**
+Tergantung mode pendaftaran yang sedang aktif (*Terbuka* atau *Hanya Undangan*). Jika mode undangan aktif, kode diberikan oleh pengelola atau pengguna terdaftar.
+
+**Bagaimana jika saya lupa password?**
+Klik **Lupa password?** di halaman `/masuk` dan masukkan email akunmu. Tautan reset sekali pakai akan dikirim ke email tersebut.
+
+**Apakah antarmuka tersedia dalam bahasa Inggris?**
+Ya. Kamu bisa berpindah antara **Bahasa Indonesia (ID)** dan **English (EN)** melalui pengalih bahasa di halaman publik maupun dashboard.
 
 **Apakah ada batasan jumlah postingan?**
 Tidak ada batasan jumlah postingan per pengguna.
 
 **Apakah data saya aman?**
-Qata tidak menggunakan pelacak eksternal. Password disimpan dalam bentuk terenkripsi (hash). Koneksi ke situs selalu melalui HTTPS.
+Qata tidak menggunakan pelacak eksternal. Password disimpan dalam bentuk hash `bcrypt`, dan koneksi selalu melalui HTTPS.
 
 ---
 
